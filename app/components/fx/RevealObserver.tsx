@@ -43,7 +43,10 @@ export function RevealObserver() {
     for (const el of els) {
       if (el.classList.contains("sb-reveal")) continue;
       const r = el.getBoundingClientRect();
-      if (r.top < vh && r.bottom > 0) continue; // 이미 보이는 것은 그대로
+      if (r.top < vh && r.bottom > 0) {
+        if (el.classList.contains("sb-strategy")) el.classList.add("is-in");
+        continue;
+      }
       el.style.setProperty("--rd", `${(col++ % 3) * 0.08}s`);
       el.classList.add("sb-reveal");
       io.observe(el);

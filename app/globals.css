@@ -4,6 +4,7 @@
 @import "./styles/content.css";
 @import "./styles/effects.css";
 @import "./styles/ice.css";
+@import "./styles/geometry.css";
 
 @tailwind base;
 @tailwind components;

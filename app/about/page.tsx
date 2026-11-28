@@ -3,6 +3,8 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Art } from "@/app/components/site/Art";
+import { GeometryArt } from "@/app/components/site/GeometryArt";
+import { StrategyCard } from "@/app/components/site/StrategyCard";
 import { yearsSince } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
 import { listPartners } from "@/lib/site-data";
@@ -21,10 +23,10 @@ const EFFECTS = [
   "시니어 창업 생태계 조성",
 ];
 const STRATEGIES = [
-  { title: "스타트업 창업교육", desc: "체계적인 창업 교육 프로그램", kind: "steps" as const },
-  { title: "디자인 융합지원", desc: "디자인 기반 제품/서비스 개발", kind: "arch" as const },
-  { title: "창업네트워크 강화", desc: "멘토링 및 네트워킹 지원", kind: "dots" as const },
-];
+  { title: "스타트업 창업교육", desc: "체계적인 창업 교육 프로그램", kind: "education" },
+  { title: "생성형 AI·바이브 코딩", desc: "생성형 AI와 바이브 코딩으로 아이디어를 시제품으로 구현합니다.", kind: "ai" },
+  { title: "창업네트워크 강화", desc: "멘토링 및 네트워킹 지원", kind: "network" },
+] as const;
 const GOALS = ["시니어 성공창업을 위한 프로그램 구축", "창업활성화 및 일자리 창출", "시니어 창업 표준모델 수립"];
 
 function partnerHref(link: string) {
@@ -51,7 +53,7 @@ export default async function AboutPage() {
         <div className="sb-card is-accent sb-lead">
           <span className="sb-label">운영 기간</span>
           <div className="sb-art">
-            <Art seed={2014} kind="rings" />
+            <Art seed={2014} kind="rings" animate />
           </div>
           <h3>{years}년째, 중장년 창업의 곁에서</h3>
           <p>2014년 6월 1일 개소 이후 중장년 창업자의 시작과 성장을 함께하고 있습니다.</p>
@@ -61,7 +63,7 @@ export default async function AboutPage() {
           <h3>중장년</h3>
           <p className="sb-muted">전문 경력을 보유한 창업자</p>
           <div className="sb-art" style={{ marginTop: "auto" }}>
-            <Art seed={40} kind="arch" />
+            <Art seed={40} kind="arch" animate />
           </div>
         </div>
         <div className="sb-card">
@@ -69,7 +71,7 @@ export default async function AboutPage() {
           <h3>통합 지원</h3>
           <p className="sb-muted">공간 · 교육 · 상담 · 자문</p>
           <div className="sb-art" style={{ marginTop: "auto" }}>
-            <Art seed={7} kind="bars" />
+            <Art seed={7} kind="bars" animate />
           </div>
         </div>
       </section>
@@ -115,17 +117,14 @@ export default async function AboutPage() {
         <div className="sb-sechead">
           <h2 id="about-strategy">주요 추진 전략</h2>
         </div>
-        <p className="sb-sub">교육, 디자인, 네트워크 세 갈래로 중장년 창업자의 실행을 돕습니다.</p>
-        <div className="sb-grid3">
-          {STRATEGIES.map((s, i) => (
-            <div key={s.title} className="sb-card">
-              <span className="sb-label">전략 {String(i + 1).padStart(2, "0")}</span>
-              <div className="sb-art">
-                <Art seed={i + 31} kind={s.kind} />
-              </div>
+        <p className="sb-sub">교육과 실습, 네트워크로 중장년 창업자의 실행을 돕습니다.</p>
+        <div className="sb-grid3 sb-strategies">
+          {STRATEGIES.map((s) => (
+            <StrategyCard key={s.kind}>
+              <GeometryArt kind={s.kind} />
               <h3>{s.title}</h3>
               <p className="sb-muted">{s.desc}</p>
-            </div>
+            </StrategyCard>
           ))}
         </div>
       </section>

@@ -1,7 +1,8 @@
 // 홈 — 빛줄기 배너(NoraVale·로고 색) + Plumbline "오늘" 보드 (docs/rebuild/01·02 기획)
 import React from "react";
 import Link from "next/link";
-import { Art, Cover } from "@/app/components/site/Art";
+import { Cover } from "@/app/components/site/Art";
+import { GeometryArt } from "@/app/components/site/GeometryArt";
 import { noticeDate, todayKo, yearsSince } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
 import { CountUp } from "@/app/components/fx/CountUp";
@@ -89,7 +90,7 @@ export default async function HomePage() {
       {/* 3열 보드: 모집 공지 + 최근 소식 + 센터 한눈에 */}
       <section className="sb-board" aria-label="오늘의 주요 소식">
         {lead ? (
-          <Link className="sb-card is-accent sb-lead" href={`/news/${lead.id}`}>
+          <Link className="sb-card sb-lead sb-lead-geometry" href={`/news/${lead.id}`}>
             <span className="sb-label" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {RECRUIT_CATEGORIES.includes(lead.category) ? (
                 <span className="sb-pop-badge">
@@ -101,9 +102,7 @@ export default async function HomePage() {
               )}
               <span>{lead.category}</span>
             </span>
-            <div className="sb-art">
-              <Art seed={lead.id} kind="rings" />
-            </div>
+            <GeometryArt kind={lead.category === "입주모집" ? "residency" : "recruitment"} />
             <h3>{lead.title}</h3>
             <p>{excerpt(lead.content, 110)}</p>
             <span className="sb-meta">
@@ -111,11 +110,9 @@ export default async function HomePage() {
             </span>
           </Link>
         ) : (
-          <Link className="sb-card is-accent sb-lead" href="/about">
+          <Link className="sb-card sb-lead sb-lead-geometry" href="/about">
             <span className="sb-label">센터 소개</span>
-            <div className="sb-art">
-              <Art seed={2014} kind="rings" />
-            </div>
+            <GeometryArt kind="recruitment" />
             <h3>{CENTER.tagline}</h3>
             <p>전문 경력을 보유하고 기술 창업을 준비하는 중장년의 창업을 지원합니다.</p>
           </Link>
@@ -179,7 +176,7 @@ export default async function HomePage() {
           <div className="sb-list">
             {programs.map((p, i) => (
               <Link key={p.id} className="sb-item" href={`/programs/${p.id}`}>
-                <Cover seed={p.id} src={p.images[0]} alt="" />
+                <Cover seed={p.id} src={p.images[0]} alt="" animate />
                 <div>
                   <div className="sb-kind">
                     <span className="is-hot">{String(i + 1).padStart(2, "0")} 단계</span>
@@ -215,7 +212,7 @@ export default async function HomePage() {
                 <span className="sb-label">
                   {isGraduated(c) ? "졸업기업" : "입주기업"} · {c.tag}
                 </span>
-                <Cover seed={c.id + 100} src={c.logo || c.images[0]} alt={`${c.name} 로고`} logo={Boolean(c.logo)} />
+                <Cover seed={c.id + 100} src={c.logo || c.images[0]} alt={`${c.name} 로고`} logo={Boolean(c.logo)} animate />
                 <h3>{c.name}</h3>
                 <p className="sb-muted" style={{ fontSize: ".92rem", lineHeight: 1.65 }}>
                   {excerpt(c.desc, 80)}

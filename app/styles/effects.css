@@ -139,9 +139,7 @@ a.sb-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px color-mix
     transparent 9.2deg 13deg, rgba(255, 255, 255, .22) 13deg 13.2deg);
   -webkit-mask: radial-gradient(circle at 50% 50%, transparent 8%, #000 30%, #000 60%, transparent 72%);
   mask: radial-gradient(circle at 50% 50%, transparent 8%, #000 30%, #000 60%, transparent 72%);
-  animation: sb-spin 90s linear infinite;
 }
-@keyframes sb-spin { to { transform: rotate(360deg); } }
 .sb-warp .sb-warp-num { font: 800 clamp(3rem, 11vw, 8rem)/1 var(--f-display); letter-spacing: -.04em; }
 .sb-warp .sb-warp-num .is-pop { color: var(--pop); }
 .sb-warp p { font-size: 1.1rem; margin-top: 14px; }

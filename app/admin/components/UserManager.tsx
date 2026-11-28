@@ -20,10 +20,10 @@ const roleLabels: Record<string, string> = {
 };
 
 const roleColors: Record<string, string> = {
-  USER: "bg-gray-500/20 text-gray-400",
-  RESIDENT_COMPANY: "bg-green-500/20 text-green-400",
-  GRADUATED_COMPANY: "bg-blue-500/20 text-blue-400",
-  ADMIN: "bg-purple-500/20 text-purple-400",
+  USER: "bg-ink-tint text-muted",
+  RESIDENT_COMPANY: "bg-ok-bg text-ok",
+  GRADUATED_COMPANY: "bg-accent-tint text-accent",
+  ADMIN: "bg-accent-tint text-info",
 };
 
 export function UserManager() {
@@ -49,7 +49,7 @@ export function UserManager() {
       const data = await res.json();
       setUsers(data);
     } catch (error) {
-      console.error("Failed to fetch users:", error);
+      console.error("Failed to fetch", error);
       alert(`회원 목록을 불러오는데 실패했습니다: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setIsLoading(false);
@@ -66,7 +66,7 @@ export function UserManager() {
       fetchUsers();
       setEditingId(null);
     } catch (error) {
-      console.error("Failed to update user role:", error);
+      console.error("Failed to update user", error);
     }
   };
 
@@ -79,7 +79,7 @@ export function UserManager() {
       });
       fetchUsers();
     } catch (error) {
-      console.error("Failed to update user verification:", error);
+      console.error("Failed to update user", error);
     }
   };
 
@@ -92,7 +92,7 @@ export function UserManager() {
       });
       fetchUsers();
     } catch (error) {
-      console.error("Failed to delete user:", error);
+      console.error("Failed to delete", error);
     }
   };
 
@@ -107,21 +107,21 @@ export function UserManager() {
   };
 
   if (isLoading) {
-    return <div className="text-center text-gray-400">로딩 중...</div>;
+    return <div className="text-center text-muted">로딩 중...</div>;
   }
 
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-white">회원 관리</h2>
-        <div className="text-sm text-gray-400">
+        <h2 className="text-xl font-semibold text-ink">회원 관리</h2>
+        <div className="text-sm text-muted">
           총 {users.length}명
         </div>
       </div>
 
       {/* Role Legend */}
-      <div className="mb-6 flex flex-wrap gap-3 rounded-lg bg-white/5 p-4">
-        <div className="text-sm font-medium text-gray-300">역할 안내:</div>
+      <div className="mb-6 flex flex-wrap gap-3 rounded-lg bg-surface p-4">
+        <div className="text-sm font-medium text-ink">역할 안내:</div>
         {Object.entries(roleLabels).map(([key, label]) => (
           <span
             key={key}
@@ -137,16 +137,16 @@ export function UserManager() {
         {users.map((user) => (
           <div
             key={user.id}
-            className="rounded-lg bg-white/5 p-4 transition-colors hover:bg-white/10"
+            className="rounded-lg bg-surface p-4 transition-colors hover:bg-ink-tint"
           >
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               {/* User Info */}
               <div className="flex-1">
                 <div className="mb-2 flex items-center gap-3">
-                  <h3 className="font-semibold text-white">{user.name}</h3>
-                  <span className="text-sm text-gray-400">{user.email}</span>
+                  <h3 className="font-semibold text-ink">{user.name}</h3>
+                  <span className="text-sm text-muted">{user.email}</span>
                   {!user.isVerified && (
-                    <span className="rounded-full bg-yellow-500/20 px-2 py-0.5 text-xs text-yellow-400">
+                    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs text-warn">
                       미승인
                     </span>
                   )}
@@ -158,7 +158,7 @@ export function UserManager() {
                     <select
                       value={selectedRole}
                       onChange={(e) => setSelectedRole(e.target.value)}
-                      className="appearance-none rounded-lg border border-white/20 bg-white/5 px-3 py-1 text-sm text-white focus:border-blue-500 focus:outline-none [&>option]:bg-slate-800/95 [&>option]:text-white"
+                      className="appearance-none rounded-lg border border-line bg-surface px-3 py-1 text-sm text-ink focus:border-accent focus:outline-none [&>option]:bg-surface [&>option]:text-ink"
                       style={{
                         backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
                         backgroundPosition: 'right 0.5rem center',
@@ -175,13 +175,13 @@ export function UserManager() {
                     </select>
                     <button
                       onClick={() => handleRoleChange(user.id, selectedRole)}
-                      className="rounded-lg bg-blue-500 px-3 py-1 text-sm text-white hover:bg-blue-600"
+                      className="rounded-lg bg-accent px-3 py-1 text-sm text-accent-ink hover:opacity-90"
                     >
                       저장
                     </button>
                     <button
                       onClick={cancelEdit}
-                      className="rounded-lg bg-gray-600 px-3 py-1 text-sm text-white hover:bg-gray-700"
+                      className="rounded-lg bg-ink-tint px-3 py-1 text-sm text-ink hover:bg-ink-tint"
                     >
                       취소
                     </button>
@@ -195,7 +195,7 @@ export function UserManager() {
                     >
                       {roleLabels[user.role]}
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-muted">
                       가입일: {new Date(user.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -208,22 +208,22 @@ export function UserManager() {
                   onClick={() => handleVerifyToggle(user.id, user.isVerified)}
                   className={`rounded-lg px-3 py-1 text-sm transition-colors ${
                     user.isVerified
-                      ? "bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30"
-                      : "bg-green-500/20 text-green-400 hover:bg-green-500/30"
+                      ? "bg-warn-bg text-warn hover:bg-warn-bg"
+                      : "bg-ok-bg text-ok hover:bg-ok-bg"
                   }`}
                 >
                   {user.isVerified ? "승인 취소" : "승인"}
                 </button>
                 <button
                   onClick={() => startEdit(user)}
-                  className="rounded-lg bg-blue-500/20 px-3 py-1 text-sm text-blue-400 hover:bg-blue-500/30"
+                  className="rounded-lg bg-accent-tint px-3 py-1 text-sm text-accent hover:bg-accent-tint"
                   disabled={editingId === user.id}
                 >
                   역할 변경
                 </button>
                 <button
                   onClick={() => handleDelete(user.id)}
-                  className="rounded-lg bg-red-500/20 px-3 py-1 text-sm text-red-400 hover:bg-red-500/30"
+                  className="rounded-lg bg-danger-bg px-3 py-1 text-sm text-danger hover:bg-danger-bg"
                 >
                   삭제
                 </button>
@@ -233,7 +233,7 @@ export function UserManager() {
         ))}
 
         {users.length === 0 && (
-          <div className="rounded-lg bg-white/5 p-8 text-center text-gray-400">
+          <div className="rounded-lg bg-surface p-8 text-center text-muted">
             등록된 사용자가 없습니다.
           </div>
         )}

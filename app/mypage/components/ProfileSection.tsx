@@ -24,59 +24,59 @@ export function ProfileSection({ user }: ProfileSectionProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="mb-4 text-lg font-semibold text-white">기본 정보</h3>
+        <h3 className="mb-4 text-lg font-semibold text-ink">기본 정보</h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">이름</span>
-            <span className="font-medium text-white">{user.name}</span>
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">이름</span>
+            <span className="font-medium text-ink">{user.name}</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">이메일</span>
-            <span className="font-medium text-white">{user.email}</span>
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">이메일</span>
+            <span className="font-medium text-ink">{user.email}</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">회원 등급</span>
-            <span className="font-medium text-white">{ROLE_LABELS[user.role]}</span>
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">회원 등급</span>
+            <span className="font-medium text-ink">{ROLE_LABELS[user.role]}</span>
           </div>
           {user.phone && (
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-              <span className="text-gray-400">연락처</span>
-              <span className="font-medium text-white">{user.phone}</span>
+            <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+              <span className="text-muted">연락처</span>
+              <span className="font-medium text-ink">{user.phone}</span>
             </div>
           )}
           {user.company && (
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-              <span className="text-gray-400">소속</span>
-              <span className="font-medium text-white">{user.company}</span>
+            <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+              <span className="text-muted">소속</span>
+              <span className="font-medium text-ink">{user.company}</span>
             </div>
           )}
           {user.position && (
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-              <span className="text-gray-400">직책</span>
-              <span className="font-medium text-white">{user.position}</span>
+            <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+              <span className="text-muted">직책</span>
+              <span className="font-medium text-ink">{user.position}</span>
             </div>
           )}
         </div>
       </div>
 
       <div>
-        <h3 className="mb-4 text-lg font-semibold text-white">계정 상태</h3>
+        <h3 className="mb-4 text-lg font-semibold text-ink">계정 상태</h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">승인 상태</span>
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">승인 상태</span>
             <span
               className={`rounded-full px-3 py-1 text-sm font-medium ${
                 user.isVerified
-                  ? "bg-green-500/20 text-green-400"
-                  : "bg-yellow-500/20 text-yellow-400"
+                  ? "bg-ok-bg text-ok"
+                  : "bg-warn-bg text-warn"
               }`}
             >
               {user.isVerified ? "승인됨" : "승인 대기"}
             </span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">가입일</span>
-            <span className="font-medium text-white">
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">가입일</span>
+            <span className="font-medium text-ink">
               {new Date(user.createdAt).toLocaleDateString("ko-KR", {
                 year: "numeric",
                 month: "long",
@@ -85,9 +85,9 @@ export function ProfileSection({ user }: ProfileSectionProps) {
             </span>
           </div>
           {user.lastLoginAt && (
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-              <span className="text-gray-400">마지막 로그인</span>
-              <span className="font-medium text-white">
+            <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+              <span className="text-muted">마지막 로그인</span>
+              <span className="font-medium text-ink">
                 {new Date(user.lastLoginAt).toLocaleDateString("ko-KR", {
                   year: "numeric",
                   month: "long",
@@ -98,18 +98,18 @@ export function ProfileSection({ user }: ProfileSectionProps) {
               </span>
             </div>
           )}
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-4">
-            <span className="text-gray-400">총 로그인 횟수</span>
-            <span className="font-medium text-white">{user.loginCount}회</span>
+          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
+            <span className="text-muted">총 로그인 횟수</span>
+            <span className="font-medium text-ink">{user.loginCount}회</span>
           </div>
         </div>
       </div>
 
       {!user.isVerified && (
-        <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
+        <div className="rounded-lg border border-warn bg-warn-bg p-4">
           <div className="flex items-start gap-3">
             <svg
-              className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-400"
+              className="mt-0.5 h-5 w-5 flex-shrink-0 text-warn"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -122,8 +122,8 @@ export function ProfileSection({ user }: ProfileSectionProps) {
               />
             </svg>
             <div>
-              <h4 className="font-medium text-yellow-400">승인 대기 중</h4>
-              <p className="mt-1 text-sm text-yellow-300/80">
+              <h4 className="font-medium text-warn">승인 대기 중</h4>
+              <p className="mt-1 text-sm text-warn">
                 관리자의 승인 후 모든 서비스를 이용하실 수 있습니다.
               </p>
             </div>

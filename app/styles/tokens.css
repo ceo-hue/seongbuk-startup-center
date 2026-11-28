@@ -1,0 +1,110 @@
+/*
+ * 디자인 토큰 — 시안 2 "얼음빛" (docs/rebuild/03-분위기-noomo-검토.md)
+ *   바탕은 얼음빛·라벤더 회색 + 점 무늬, 글자는 거의 검정, 색은 떠 있는 물체(무지갯빛 유리)에만.
+ *   로고 남색 #2D3192는 링크·작은 요소에, 로고 주황 #F48032는 로고와 "모집 중" 점에만.
+ * 뼈대는 Plumbline. 라이트가 기본, 다크는 [data-theme="dark"], 시스템 따름은 [data-theme="system"].
+ */
+:root {
+  /* 로고 원색 (테마와 관계없이 고정) */
+  --brand-navy: #2D3192;
+  --brand-orange: #F48032;
+  --brand-gray: #565656;
+
+  --bg: #F5F5FA;
+  --surface: #FFFFFF;
+  --glass: rgba(255, 255, 255, .66);
+  --glass-solid: #FAFBFE;
+  --ink: #0A0B14;
+  --muted: #4F5472;
+  --line: #E1E2EE;
+  --accent: #2D3192;
+  --accent-ink: #FFFFFF;
+  --sand: #ECEBFA;
+  --inverse-bg: #0A0B14;
+  --inverse-ink: #F1F2FA;
+  --inverse-muted: #A9ADCB;
+  --bar: rgba(255, 255, 255, .58);
+  /* 미세 도트: 흰 바탕 위라 로고 남색을 아주 옅게 */
+  --dot: rgba(45, 49, 146, .1); /* 점이 작아진 만큼 색은 조금 올림 — 전체 인상은 이전보다 옅음 */
+
+  /* 첫 화면 얼음빛 그라데이션 */
+  --hero-a: #F5F5FA;
+  --hero-b: #E6E8F5;
+
+  /* 무지갯빛(홀로그램) — 테두리·유리 물체에만 */
+  --holo-1: #E9B8FF;
+  --holo-2: #B4CBF5;
+  --holo-3: #BFF3E4;
+  --holo-4: #FFE0C2;
+
+  /* 주황 포인트: 점·바탕으로만 (주황 글자는 대비 부족) */
+  --pop: #F48032;
+  --pop-ink: #0A0B14;
+
+  /* 이전 시안(빛줄기)에서 쓰던 이름 — 남은 규칙(푸터·별빛 구간)이 쓰도록 검정 계열로 둠 */
+  --glow-a: #0A0B14;
+  --glow-b: #12142B;
+  --glow-c: #1C1F70;
+  --glow-ink: #FFFFFF;
+  --glow-muted: #C3C6E0;
+
+  --f-display: var(--font-noto), "Noto Sans KR", system-ui, sans-serif;
+  --f-body: var(--font-noto), "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: var(--font-plex), var(--font-noto), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --gl: max(16px, env(safe-area-inset-left, 0px));
+  --gr: max(16px, env(safe-area-inset-right, 0px));
+  --radius: 18px;
+  --nav-h: 58px;
+  --nav-top: calc(14px + env(safe-area-inset-top, 0px));
+  --content-top: calc(var(--nav-top) + var(--nav-h) + 40px);
+  --maxw: 1180px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0B0C1E; --surface: #15183A; --glass: rgba(22, 25, 60, .66); --glass-solid: #15183A;
+  --ink: #F1F2FA; --muted: #A9ADCB; --line: #2A2D5C;
+  --accent: #AAA8FF; --accent-ink: #08091A; --sand: #15183A;
+  --inverse-bg: #F1F2FA; --inverse-ink: #0A0B14; --inverse-muted: #4F5472;
+  --bar: rgba(16, 18, 44, .62); --dot: rgba(255, 255, 255, .055);
+  --hero-a: #0B0C1E; --hero-b: #14163A; color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg: #0B0C1E; --surface: #15183A; --glass: rgba(22, 25, 60, .66); --glass-solid: #15183A;
+    --ink: #F1F2FA; --muted: #A9ADCB; --line: #2A2D5C;
+    --accent: #AAA8FF; --accent-ink: #08091A; --sand: #15183A;
+    --inverse-bg: #F1F2FA; --inverse-ink: #0A0B14; --inverse-muted: #4F5472;
+    --bar: rgba(16, 18, 44, .62); --dot: rgba(255, 255, 255, .055);
+    --hero-a: #0B0C1E; --hero-b: #14163A; color-scheme: dark;
+  }
+}
+
+/* 글자 크기 3단계: 보통 / 크게 / 아주 크게 (rem 기준이라 화면 전체가 함께 커짐) */
+:root[data-text="normal"] { font-size: 100%; }
+:root[data-text="large"] { font-size: 112.5%; }
+:root[data-text="xlarge"] { font-size: 125%; }
+
+@media (max-width: 900px) {
+  :root { --nav-h: 54px; --content-top: calc(var(--nav-top) + var(--nav-h) + 28px); }
+}
+
+/* 상태 색 (신청 승인·대기·반려, 경고 등) — 라이트/다크 모두 본문 대비 4.5:1 이상 */
+:root {
+  --ok: #1E7A5E; --warn: #8A5A00; --danger: #B3261E; --info: #2D3192;
+}
+:root[data-theme="dark"] { --ok: #5DBB9C; --warn: #F5B26B; --danger: #F2827A; --info: #AAA8FF; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] { --ok: #5DBB9C; --warn: #F5B26B; --danger: #F2827A; --info: #AAA8FF; }
+}
+:root {
+  --ok-bg: color-mix(in srgb, var(--ok) 12%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 14%, transparent);
+  --danger-bg: color-mix(in srgb, var(--danger) 12%, transparent);
+  --info-bg: color-mix(in srgb, var(--info) 12%, transparent);
+  --ink-tint: color-mix(in srgb, var(--ink) 6%, transparent);
+  --accent-tint: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+::selection { background: var(--pop); color: var(--pop-ink); }

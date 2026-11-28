@@ -1,0 +1,52 @@
+/*
+ * 공통 컴포넌트 클래스 — Plumbline 초안의 카드·버튼·패널·제목 규칙.
+ * 기존 Tailwind 클래스와 겹치지 않게 모두 sb- 접두어를 쓴다.
+ */
+.sb-page {
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding: var(--content-top) var(--gr) 80px var(--gl);
+}
+
+.sb-mono { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.sb-muted { color: var(--muted); }
+.sb-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* 페이지 머리 / 섹션 머리 */
+.sb-pagehead { margin-bottom: 28px; }
+.sb-pagehead .sb-date { color: var(--muted); font-size: .88rem; }
+.sb-pagehead h1 { font: 800 clamp(2.2rem, 5.5vw, 3.6rem)/1.1 var(--f-display); letter-spacing: -.03em; margin-top: 4px; text-wrap: balance; }
+.sb-pagehead .sb-lede { color: var(--muted); font-size: 1.05rem; margin-top: 12px; max-width: 40em; }
+.sb-sec { margin-top: 64px; }
+.sb-sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+.sb-sechead h2 { font: 800 1.75rem var(--f-display); letter-spacing: -.02em; }
+.sb-sechead + .sb-sub { color: var(--muted); font-size: .92rem; margin-bottom: 18px; }
+
+/* 카드: 흰(기본) / 반전(inverse) / 청록(accent, 고정) / 모래(sand) */
+.sb-card {
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+  padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; transition: border-color .2s;
+}
+a.sb-card:hover { border-color: var(--ink); }
+.sb-card.is-inverse { background: var(--inverse-bg); color: var(--inverse-ink); border-color: transparent; }
+.sb-card.is-inverse .sb-muted, .sb-card.is-inverse .sb-meta { color: var(--inverse-muted); }
+.sb-card.is-accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.sb-card.is-accent .sb-muted, .sb-card.is-accent .sb-meta { color: color-mix(in srgb, var(--accent-ink) 72%, transparent); }
+.sb-card.is-sand { background: var(--sand); border-color: transparent; }
+.sb-card .sb-label { font: 500 .72rem var(--f-mono); letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.sb-card h3 { font: 800 1.4rem/1.25 var(--f-display); letter-spacing: -.02em; text-wrap: balance; }
+.sb-card .sb-meta { color: var(--muted); font-size: .8rem; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* 버튼 */
+.sb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; font-weight: 500;
+  background: var(--surface); color: var(--ink); transition: border-color .2s, background .2s;
+}
+.sb-btn:hover { border-color: var(--ink); }
+.sb-btn.is-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sb-btn.is-accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* 패널 (상세 화면 오른쪽) */
+.sb-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px; display: grid; gap: 14px; }
+.sb-panel h2 { font: 800 .98rem var(--f-display); }

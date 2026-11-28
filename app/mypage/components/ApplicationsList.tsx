@@ -73,7 +73,7 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
         setApplications(data);
       }
     } catch (error) {
-      console.error("Failed to fetch applications:", error);
+      console.error("Failed to fetch", error);
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +87,7 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
         setCalendarEvents(data);
       }
     } catch (error) {
-      console.error("Failed to fetch calendar events:", error);
+      console.error("Failed to fetch calendar", error);
     }
   };
 
@@ -114,7 +114,7 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
   };
 
   if (isLoading) {
-    return <div className="text-center text-gray-400">로딩 중...</div>;
+    return <div className="text-center text-muted">로딩 중...</div>;
   }
 
   return (
@@ -122,14 +122,14 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
       {/* 프로그램 신청 내역 */}
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">프로그램 신청 내역</h3>
-          <span className="text-sm text-gray-400">총 {applications.length}건</span>
+          <h3 className="text-lg font-semibold text-ink">프로그램 신청 내역</h3>
+          <span className="text-sm text-muted">총 {applications.length}건</span>
         </div>
 
         {applications.length === 0 ? (
-          <div className="rounded-lg bg-white/5 p-8 text-center">
-            <p className="text-gray-400">아직 신청 내역이 없습니다.</p>
-            <p className="mt-2 text-sm text-gray-500">
+          <div className="rounded-lg bg-surface p-8 text-center">
+            <p className="text-muted">아직 신청 내역이 없습니다.</p>
+            <p className="mt-2 text-sm text-muted">
               프로그램에 신청하면 여기에 표시됩니다.
             </p>
           </div>
@@ -138,14 +138,14 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
             {applications.map((application) => (
               <div
                 key={application.id}
-                className="rounded-lg bg-white/5 p-4 transition-colors hover:bg-white/10"
+                className="rounded-lg bg-surface p-4 transition-colors hover:bg-ink-tint"
               >
                 <div className="mb-3 flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className="text-lg font-semibold text-white">
+                    <h4 className="text-lg font-semibold text-ink">
                       {application.programTitle}
                     </h4>
-                    <p className="mt-1 text-sm text-gray-400">
+                    <p className="mt-1 text-sm text-muted">
                       신청일: {new Date(application.appliedAt).toLocaleDateString("ko-KR")}
                     </p>
                   </div>
@@ -159,33 +159,33 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
                 </div>
 
                 {application.message && (
-                  <div className="mb-3 rounded-lg bg-white/5 p-3">
-                    <p className="text-sm text-gray-400">신청 메시지:</p>
-                    <p className="mt-1 text-sm text-white">{application.message}</p>
+                  <div className="mb-3 rounded-lg bg-surface p-3">
+                    <p className="text-sm text-muted">신청 메시지:</p>
+                    <p className="mt-1 text-sm text-ink">{application.message}</p>
                   </div>
                 )}
 
                 {application.reviewedAt && (
-                  <div className="mt-3 rounded-lg border-t border-white/10 pt-3">
+                  <div className="mt-3 rounded-lg border-t border-line pt-3">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-400">
+                      <span className="text-muted">
                         검토일: {new Date(application.reviewedAt).toLocaleDateString("ko-KR")}
                       </span>
                       {application.reviewedBy && (
-                        <span className="text-gray-400">검토자: {application.reviewedBy}</span>
+                        <span className="text-muted">검토자: {application.reviewedBy}</span>
                       )}
                     </div>
                     {application.reviewNote && (
-                      <div className="mt-2 rounded-lg bg-white/5 p-3">
-                        <p className="text-sm text-gray-400">검토 의견:</p>
-                        <p className="mt-1 text-sm text-white">{application.reviewNote}</p>
+                      <div className="mt-2 rounded-lg bg-surface p-3">
+                        <p className="text-sm text-muted">검토 의견:</p>
+                        <p className="mt-1 text-sm text-ink">{application.reviewNote}</p>
                       </div>
                     )}
                   </div>
                 )}
 
                 {application.status === "PENDING" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-yellow-400">
+                  <div className="mt-3 flex items-center gap-2 text-sm text-warn">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -199,7 +199,7 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
                 )}
 
                 {application.status === "APPROVED" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-green-400">
+                  <div className="mt-3 flex items-center gap-2 text-sm text-ok">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -213,7 +213,7 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
                 )}
 
                 {application.status === "REJECTED" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-red-400">
+                  <div className="mt-3 flex items-center gap-2 text-sm text-danger">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -234,34 +234,34 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
       {/* 센터일정 참여 현황 */}
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">센터일정 참여 현황</h3>
-          <span className="text-sm text-gray-400">총 {calendarEvents.length}개 이벤트</span>
+          <h3 className="text-lg font-semibold text-ink">센터일정 참여 현황</h3>
+          <span className="text-sm text-muted">총 {calendarEvents.length}개 이벤트</span>
         </div>
 
         {/* 통계 요약 */}
         <div className="mb-4 grid grid-cols-4 gap-3">
-          <div className="rounded-lg bg-green-500/10 border border-green-500/30 p-3">
-            <div className="text-2xl font-bold text-green-400">{stats.attending}</div>
-            <div className="mt-1 text-xs text-green-400/70">참여</div>
+          <div className="rounded-lg bg-ok-bg border border-ok p-3">
+            <div className="text-2xl font-bold text-ok">{stats.attending}</div>
+            <div className="mt-1 text-xs text-ok">참여</div>
           </div>
-          <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3">
-            <div className="text-2xl font-bold text-red-400">{stats.notAttending}</div>
-            <div className="mt-1 text-xs text-red-400/70">불참</div>
+          <div className="rounded-lg bg-danger-bg border border-danger p-3">
+            <div className="text-2xl font-bold text-danger">{stats.notAttending}</div>
+            <div className="mt-1 text-xs text-danger">불참</div>
           </div>
-          <div className="rounded-lg bg-gray-500/10 border border-gray-500/30 p-3">
-            <div className="text-2xl font-bold text-gray-400">{stats.notParticipated}</div>
-            <div className="mt-1 text-xs text-gray-400/70">미참여</div>
+          <div className="rounded-lg bg-ink-tint border border-line p-3">
+            <div className="text-2xl font-bold text-muted">{stats.notParticipated}</div>
+            <div className="mt-1 text-xs text-muted">미참여</div>
           </div>
-          <div className="rounded-lg bg-blue-500/10 border border-blue-500/30 p-3">
-            <div className="text-2xl font-bold text-blue-400">{stats.totalComments}</div>
-            <div className="mt-1 text-xs text-blue-400/70">댓글</div>
+          <div className="rounded-lg bg-accent-tint border border-accent p-3">
+            <div className="text-2xl font-bold text-accent">{stats.totalComments}</div>
+            <div className="mt-1 text-xs text-accent">댓글</div>
           </div>
         </div>
 
         {/* 이벤트 목록 */}
         {calendarEvents.length === 0 ? (
-          <div className="rounded-lg bg-white/5 p-8 text-center">
-            <p className="text-gray-400">아직 등록된 센터일정이 없습니다.</p>
+          <div className="rounded-lg bg-surface p-8 text-center">
+            <p className="text-muted">아직 등록된 센터일정이 없습니다.</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -272,19 +272,19 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
               return (
                 <div
                   key={event.id}
-                  className="rounded-lg bg-white/5 p-4 transition-colors hover:bg-white/10"
+                  className="rounded-lg bg-surface p-4 transition-colors hover:bg-ink-tint"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-semibold text-white">{event.title}</h4>
+                        <h4 className="font-semibold text-ink">{event.title}</h4>
                         {event.category && (
-                          <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-xs text-blue-400">
+                          <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs text-accent">
                             {event.category}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-gray-400">
+                      <p className="mt-1 text-xs text-muted">
                         {new Date(event.startDate).toLocaleString("ko-KR")}
                         {event.location && ` · ${event.location}`}
                       </p>
@@ -292,22 +292,22 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
 
                     <div className="flex items-center gap-2">
                       {status === "ATTENDING" && (
-                        <span className="rounded-full bg-green-500/20 px-3 py-1 text-xs font-medium text-green-400">
+                        <span className="rounded-full bg-ok-bg px-3 py-1 text-xs font-medium text-ok">
                           ✓ 참여
                         </span>
                       )}
                       {status === "NOT_ATTENDING" && (
-                        <span className="rounded-full bg-red-500/20 px-3 py-1 text-xs font-medium text-red-400">
+                        <span className="rounded-full bg-danger-bg px-3 py-1 text-xs font-medium text-danger">
                           ✗ 불참
                         </span>
                       )}
                       {status === "NOT_PARTICIPATED" && (
-                        <span className="rounded-full bg-gray-500/20 px-3 py-1 text-xs font-medium text-gray-400">
+                        <span className="rounded-full bg-ink-tint px-3 py-1 text-xs font-medium text-muted">
                           미참여
                         </span>
                       )}
                       {myComments.length > 0 && (
-                        <span className="rounded-full bg-blue-500/20 px-2 py-1 text-xs font-medium text-blue-400">
+                        <span className="rounded-full bg-accent-tint px-2 py-1 text-xs font-medium text-accent">
                           💬 {myComments.length}
                         </span>
                       )}

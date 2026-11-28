@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProfileSection } from "./components/ProfileSection";
 import { ApplicationsList } from "./components/ApplicationsList";
@@ -22,27 +23,24 @@ interface User {
   loginCount: number;
 }
 
+type Tab = "profile" | "applications" | "calendar" | "companyStatus";
+
 export default function MyPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "applications" | "calendar" | "companyStatus">("profile");
+  const [activeTab, setActiveTab] = useState<Tab>("profile");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // 로컬스토리지에서 사용자 정보 가져오기
     const userStr = localStorage.getItem("user");
     if (!userStr) {
-      alert("로그인이 필요합니다.");
-      router.push("/login");
+      router.replace("/login?next=/mypage");
       return;
     }
-
     try {
-      const userData = JSON.parse(userStr);
-      setUser(userData);
-    } catch (error) {
-      console.error("Failed to parse user data:", error);
-      router.push("/login");
+      setUser(JSON.parse(userStr));
+    } catch {
+      router.replace("/login?next=/mypage");
     } finally {
       setIsLoading(false);
     }
@@ -51,228 +49,155 @@ export default function MyPage() {
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      router.push("/");
-    } catch (error) {
-      console.error("Logout error:", error);
+    } catch {
+      // 서버 응답과 관계없이 이 기기의 로그인 정보는 지운다
     }
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/";
   };
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center">
-        {/* 🔹 1. 배경 이미지 레이어 */}
-        <div
-          className="pointer-events-none fixed inset-0 -z-30 bg-cover bg-center"
-          style={{
-            backgroundImage: "url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=90&w=3840')"
-          }}
-        />
-
-        {/* 🔹 2. 다크 오버레이 (텍스트 가독성) */}
-        <div className="pointer-events-none fixed inset-0 -z-20 bg-gradient-to-b from-[#050609]/70 via-[#050609]/75 to-[#050609]/80" />
-
-        {/* 🔹 3. 컬러 그라디언트 레이어 */}
-        <div
-          className="pointer-events-none fixed inset-0 -z-10 mix-blend-screen opacity-25"
-          style={{
-            background:
-              "radial-gradient(circle at 30% 20%, rgba(68,132,255,0.3), transparent 60%), radial-gradient(circle at 70% 80%, rgba(255,87,87,0.25), transparent 55%)"
-          }}
-        />
-
-        <div className="text-white">로딩 중...</div>
+      <div className="sb-page">
+        <p className="sb-muted">불러오는 중…</p>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  const isMember = user.role === "RESIDENT_COMPANY" || user.role === "GRADUATED_COMPANY" || user.role === "ADMIN";
+  const tabs: { key: Tab; label: string; show: boolean }[] = [
+    { key: "profile", label: "프로필 정보", show: true },
+    { key: "applications", label: "신청 내역", show: true },
+    { key: "calendar", label: "센터 일정", show: isMember },
+    { key: "companyStatus", label: "입주·졸업기업 현황", show: user.role === "ADMIN" },
+  ];
 
   return (
-    <div className="relative min-h-screen">
-      {/* 🔹 1. 배경 이미지 레이어 */}
-      <div
-        className="pointer-events-none fixed inset-0 -z-30 bg-cover bg-center"
-        style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=90&w=3840')"
-        }}
-      />
+    <div className="sb-page">
+      <header className="sb-pagehead">
+        <p className="sb-date">회원 서비스</p>
+        <h1>마이페이지</h1>
+        <p className="sb-lede">{user.name}님의 정보와 신청·참여 내역을 확인할 수 있어요.</p>
+      </header>
 
-      {/* 🔹 2. 다크 오버레이 (텍스트 가독성) */}
-      <div className="pointer-events-none fixed inset-0 -z-20 bg-gradient-to-b from-[#050609]/70 via-[#050609]/75 to-[#050609]/80" />
+      <article className="sb-article">
+        <div>
+          <nav className="sb-filter" aria-label="마이페이지 메뉴">
+            {tabs
+              .filter((t) => t.show)
+              .map((t) => (
+                <a
+                  key={t.key}
+                  href={`#${t.key}`}
+                  aria-current={activeTab === t.key ? "page" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setActiveTab(t.key);
+                  }}
+                >
+                  {t.label}
+                </a>
+              ))}
+          </nav>
 
-      {/* 🔹 3. 컬러 그라디언트 레이어 */}
-      <div
-        className="pointer-events-none fixed inset-0 -z-10 mix-blend-screen opacity-25"
-        style={{
-          background:
-            "radial-gradient(circle at 30% 20%, rgba(68,132,255,0.3), transparent 60%), radial-gradient(circle at 70% 80%, rgba(255,87,87,0.25), transparent 55%)"
-        }}
-      />
-
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white">마이페이지</h1>
-            <p className="mt-2 text-sm text-gray-400">
-              {user.name}님의 정보와 활동 내역을 확인하세요
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => router.push("/")}
-              className="flex items-center gap-2 rounded-lg bg-gray-600/20 px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-600/30"
-            >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                />
-              </svg>
-              홈으로
-            </button>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg bg-red-500/20 px-4 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/30"
-            >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                />
-              </svg>
-              로그아웃
-            </button>
-          </div>
+          <section className="sb-card" aria-live="polite">
+            {activeTab === "profile" && <ProfileSection user={user} />}
+            {activeTab === "applications" && <ApplicationsList userId={user.id} />}
+            {activeTab === "calendar" && (
+              <div>
+                <div className="mb-4">
+                  <h3 className="text-lg font-bold text-ink">입주기업 전용 캘린더</h3>
+                  <p className="mt-2 text-sm text-muted">
+                    센터의 프로그램 일정을 확인하고 참여 여부를 알려 주세요
+                    {user.role === "ADMIN" && " · 관리자는 일정을 만들고 지울 수 있어요"}
+                  </p>
+                </div>
+                <CalendarSection userId={user.id} userRole={user.role} />
+              </div>
+            )}
+            {activeTab === "companyStatus" && (
+              <div>
+                <div className="mb-4">
+                  <h3 className="text-lg font-bold text-ink">입주·졸업기업 현황 관리</h3>
+                  <p className="mt-2 text-sm text-muted">입주·졸업기업의 센터 일정 참여 누적 현황을 확인할 수 있어요</p>
+                </div>
+                <CompanyStatus />
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* User Info Card */}
-        <div className="mb-6 rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-2xl font-bold text-white">
-              {user.name.charAt(0)}
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-3">
-                <h2 className="text-2xl font-bold text-white">{user.name}</h2>
-                <span className="rounded-full bg-blue-500/20 px-3 py-1 text-sm font-medium text-blue-400">
-                  {ROLE_LABELS[user.role]}
+        <aside className="sb-side" aria-label="내 정보 요약">
+          <div className="sb-panel">
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: "var(--accent)",
+                  color: "var(--accent-ink)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontWeight: 700,
+                  fontSize: "1.2rem",
+                  flex: "none",
+                }}
+              >
+                {user.name.charAt(0)}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <b style={{ display: "block", fontSize: "1.1rem" }}>{user.name}</b>
+                <span className="sb-muted" style={{ fontSize: ".85rem", overflowWrap: "anywhere" }}>
+                  {user.email}
                 </span>
-                {!user.isVerified && (
-                  <span className="rounded-full bg-yellow-500/20 px-3 py-1 text-sm font-medium text-yellow-400">
-                    승인 대기
-                  </span>
-                )}
               </div>
-              <p className="mt-1 text-gray-400">{user.email}</p>
-              {user.company && (
-                <p className="mt-1 text-sm text-gray-500">
-                  {user.company} {user.position && `· ${user.position}`}
-                </p>
-              )}
             </div>
-            <div className="text-right text-sm text-gray-400">
-              <p>가입일: {new Date(user.createdAt).toLocaleDateString()}</p>
-              <p>로그인 {user.loginCount}회</p>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <span className="sb-status is-info">{ROLE_LABELS[user.role]}</span>
+              {!user.isVerified && <span className="sb-status is-warn">승인 대기</span>}
+            </div>
+            <dl className="sb-dl">
+              {user.company && (
+                <>
+                  <dt>소속</dt>
+                  <dd>
+                    {user.company}
+                    {user.position && ` · ${user.position}`}
+                  </dd>
+                </>
+              )}
+              <dt>가입일</dt>
+              <dd>{new Date(user.createdAt).toLocaleDateString("ko-KR")}</dd>
+              <dt>로그인</dt>
+              <dd>{user.loginCount ?? 0}회</dd>
+            </dl>
+          </div>
+          <div className="sb-panel">
+            <h2>바로가기</h2>
+            <div style={{ display: "grid", gap: 8 }}>
+              <Link className="sb-btn is-block" href="/programs">
+                프로그램 신청하러 가기
+              </Link>
+              {isMember && (
+                <Link className="sb-btn is-block" href="/calendar">
+                  입주기업 캘린더
+                </Link>
+              )}
+              {user.role === "ADMIN" && (
+                <Link className="sb-btn is-block" href="/admin">
+                  관리자 페이지
+                </Link>
+              )}
+              <button type="button" className="sb-btn is-block" onClick={handleLogout} style={{ color: "var(--danger)" }}>
+                로그아웃
+              </button>
             </div>
           </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="mb-6 flex gap-2 border-b border-white/10 pb-2">
-          <button
-            onClick={() => setActiveTab("profile")}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
-              activeTab === "profile"
-                ? "bg-blue-500/20 text-blue-400"
-                : "text-gray-400 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            프로필 정보
-          </button>
-          {(user.role === "RESIDENT_COMPANY" || user.role === "GRADUATED_COMPANY" || user.role === "ADMIN") && (
-            <button
-              onClick={() => setActiveTab("calendar")}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
-                activeTab === "calendar"
-                  ? "bg-blue-500/20 text-blue-400"
-                  : "text-gray-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              센터일정
-            </button>
-          )}
-          <button
-            onClick={() => setActiveTab("applications")}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
-              activeTab === "applications"
-                ? "bg-blue-500/20 text-blue-400"
-                : "text-gray-400 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            신청 내역
-          </button>
-          {user.role === "ADMIN" && (
-            <button
-              onClick={() => setActiveTab("companyStatus")}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
-                activeTab === "companyStatus"
-                  ? "bg-blue-500/20 text-blue-400"
-                  : "text-gray-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              입주/졸업기업 현황
-            </button>
-          )}
-        </div>
-
-        {/* Content */}
-        <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-          {activeTab === "profile" && <ProfileSection user={user} />}
-          {activeTab === "calendar" && (
-            <div>
-              <div className="mb-4">
-                <h3 className="text-lg font-bold text-white">입주기업 전용 캘린더</h3>
-                <p className="mt-2 text-sm text-gray-400">
-                  센터의 프로그램 일정을 확인하고 참여 신청을 할 수 있습니다
-                  {user.role === "ADMIN" && " · 관리자는 일정을 생성/삭제할 수 있습니다"}
-                </p>
-              </div>
-              <CalendarSection userId={user.id} userRole={user.role} />
-            </div>
-          )}
-          {activeTab === "applications" && <ApplicationsList userId={user.id} />}
-          {activeTab === "companyStatus" && (
-            <div>
-              <div className="mb-4">
-                <h3 className="text-lg font-bold text-white">입주/졸업기업 현황 관리</h3>
-                <p className="mt-2 text-sm text-gray-400">
-                  모든 입주 및 졸업기업의 센터일정 참여 누적 현황을 확인하고 관리할 수 있습니다
-                </p>
-              </div>
-              <CompanyStatus />
-            </div>
-          )}
-        </div>
-      </div>
+        </aside>
+      </article>
     </div>
   );
 }

@@ -1,0 +1,237 @@
+/*
+ * 시안 2 "얼음빛" — noomo labs 분위기 참고 (docs/rebuild/03-분위기-noomo-검토.md)
+ * 바탕: 라벤더 회색 + 흰 점 무늬 / 글자: 거의 검정 / 카드: 반투명 유리 / 버튼: 검정 알약
+ * 색은 무지갯빛 유리 물체와 테두리에만. 이전 시안의 남색 빛줄기 면(effects.css)은 여기서 덮어쓴다.
+ */
+
+/* 무지갯빛 각도를 부드럽게 돌리기 위한 등록 (지원하지 않는 브라우저는 정지 상태로 보임) */
+@property --holo-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes sb-holo-spin { to { --holo-a: 360deg; } }
+
+/* ---------- 바탕: 점 무늬 ---------- */
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--dot) .7px, transparent 1px);
+  background-size: 11px 11px;
+}
+
+/* ---------- 제목: 아주 굵은 한글 ---------- */
+.sb-pagehead h1, .sb-sechead h2, .sb-card h3, .sb-article h1, .sb-cta h2 {
+  font-family: var(--f-display); font-weight: 900; letter-spacing: -.045em;
+}
+.sb-pagehead h1 { font-size: clamp(2.6rem, 6.4vw, 4.6rem); line-height: 1.05; }
+.sb-pagehead h1::after { background: linear-gradient(90deg, var(--holo-1), var(--holo-2), var(--holo-3), var(--holo-4)); height: 6px; width: 88px; }
+.sb-pagehead .sb-date, .sb-hero .sb-date { font: 500 .78rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
+.sb-card .sb-label, .sb-kind, .sb-mono { font-family: var(--f-mono); }
+
+/* ---------- 상단 메뉴: 투명 유리 + 대괄호 ---------- */
+.sb-nav {
+  border-color: rgba(255, 255, 255, .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 30px rgba(28, 31, 112, .08);
+  border-radius: 999px; padding: 0 10px 0 14px;
+}
+:root[data-theme="dark"] .sb-nav { border-color: rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+/* 메뉴 글자는 이전(Plumbline) 방식 그대로: 흐린 글자, 현재 메뉴만 검정 알약 */
+.sb-nav .sb-tab { border-radius: 999px; }
+.sb-nav .sb-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.sb-nav .sb-tab.is-cta { background: var(--ink); color: var(--bg); border-color: var(--ink); padding: 0 18px; }
+.sb-nav .sb-tab.is-cta:hover { opacity: .88; }
+.sb-sep { opacity: .6; }
+
+/* ---------- 카드: 반투명 유리 ---------- */
+.sb-card, .sb-panel {
+  background: var(--glass);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 14px 34px rgba(28, 31, 112, .06);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+}
+:root[data-theme="dark"] .sb-card, :root[data-theme="dark"] .sb-panel { border-color: rgba(255, 255, 255, .08); box-shadow: 0 14px 34px rgba(0, 0, 0, .25); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .sb-card, :root[data-theme="system"] .sb-panel { border-color: rgba(255, 255, 255, .08); box-shadow: 0 14px 34px rgba(0, 0, 0, .25); }
+}
+:root[data-blur="off"] .sb-card, :root[data-blur="off"] .sb-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+a.sb-card:hover { border-color: rgba(255, 255, 255, .95); box-shadow: 0 20px 44px rgba(28, 31, 112, .14); }
+
+/* 강조 카드: 흰 유리 + 천천히 도는 무지갯빛 테두리 (이전 남색 빛줄기 면 대체) */
+.sb-card.is-accent {
+  color: var(--ink);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--glass-solid), var(--glass-solid)) padding-box,
+    conic-gradient(from var(--holo-a), var(--holo-1), var(--holo-2), var(--holo-3), var(--holo-4), var(--holo-1)) border-box;
+  animation: sb-holo-spin 8s linear infinite;
+  box-shadow: 0 18px 44px rgba(150, 120, 230, .18);
+}
+.sb-card.is-accent::before { content: none; }
+.sb-card.is-accent .sb-muted, .sb-card.is-accent .sb-meta { color: var(--muted); }
+.sb-card.is-accent .sb-art {
+  color: var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--holo-2) 45%, transparent), color-mix(in srgb, var(--holo-1) 35%, transparent));
+}
+
+/* 반전 카드: 검정 (다크에서는 흰색) */
+.sb-card.is-inverse { background: var(--inverse-bg); color: var(--inverse-ink); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sb-card.is-inverse .sb-art { color: var(--holo-1); background: color-mix(in srgb, var(--inverse-ink) 8%, transparent); }
+.sb-card.is-sand { background: color-mix(in srgb, var(--holo-2) 30%, var(--glass)); }
+
+/* 라벨 "[ 모집 중 ]" — 주황은 점 하나만 */
+.sb-pop-badge {
+  background: transparent; color: inherit; padding: 0; border-radius: 0;
+  font: 600 .78rem var(--f-mono); letter-spacing: .04em;
+}
+.sb-pop-badge::before { content: "[ "; }
+.sb-pop-badge::after { content: " ]"; }
+.sb-pop-badge > i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pop); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pop) 25%, transparent); }
+
+/* ---------- 버튼: 검정 알약 ---------- */
+.sb-btn { border-radius: 999px; }
+.sb-btn.is-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sb-btn.is-accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.sb-filter a { border-radius: 999px; background: var(--glass); }
+.sb-input, .sb-select, .sb-textarea { border-radius: 12px; }
+
+/* ---------- 목록 ---------- */
+.sb-list { border-top-color: var(--line); }
+.sb-item h3 { font-weight: 800; letter-spacing: -.03em; }
+
+/* ---------- 문의 CTA·별빛 구간·푸터: 검정 + 점 무늬 ---------- */
+.sb-glow {
+  color: #fff;
+  background-color: #0A0B14;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .09) .7px, transparent 1px);
+  background-size: 11px 11px;
+}
+.sb-glow::before, .sb-glow::after { content: none; }
+.sb-glow .sb-orbs { display: none; }
+.sb-footer { margin-top: 64px; }
+.sb-footer-inner { padding-top: 56px; }
+
+/* 별빛 구간은 무지갯빛 빛살로 */
+.sb-warp .sb-warp-rays {
+  background: repeating-conic-gradient(from 0deg at 50% 50%,
+    transparent 0deg 4deg, color-mix(in srgb, var(--holo-1) 55%, transparent) 4deg 4.3deg,
+    transparent 4.3deg 9deg, color-mix(in srgb, var(--holo-2) 55%, transparent) 9deg 9.2deg,
+    transparent 9.2deg 13deg, color-mix(in srgb, var(--holo-3) 45%, transparent) 13deg 13.2deg);
+}
+
+/* ---------- 홈 첫 화면 ---------- */
+.sb-hero.is-ice {
+  position: relative; overflow: hidden; isolation: isolate;
+  color: var(--ink);
+  background:
+    radial-gradient(circle, var(--dot) .7px, transparent 1px) 0 0 / 11px 11px,
+    linear-gradient(180deg, var(--hero-a) 0%, var(--hero-b) 100%);
+  padding: calc(var(--content-top) + 8px) 0 72px;
+}
+.sb-hero.is-ice .sb-date, .sb-hero.is-ice .sb-lede { color: var(--muted); }
+/* 아래쪽을 본문 바탕으로 부드럽게 이어지게 */
+.sb-hero.is-ice::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; z-index: -1; background: linear-gradient(180deg, transparent, var(--bg)); }
+.sb-hero.is-ice h1 {
+  font: 900 clamp(2.9rem, 8.6vw, 7.4rem)/.98 var(--f-display); letter-spacing: -.06em;
+  max-width: none; margin-top: 14px; position: relative; z-index: 1;
+}
+.sb-hero.is-ice .sb-hero-sub { font: 800 clamp(1.15rem, 2.2vw, 1.6rem)/1.35 var(--f-display); letter-spacing: -.03em; margin-top: 22px; }
+.sb-hero.is-ice .sb-lede { font-size: 1.02rem; margin-top: 8px; max-width: 36em; }
+.sb-hero.is-ice .sb-hero-actions .is-solid { background: var(--ink); color: var(--bg); border-radius: 999px; }
+.sb-hero.is-ice .sb-hero-actions .is-solid:hover { opacity: .88; background: var(--ink); }
+.sb-hero.is-ice .sb-hero-actions .is-glass {
+  color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background: var(--glass); border-radius: 999px;
+}
+.sb-hero.is-ice .sb-hero-actions .is-glass:hover { background: var(--surface); }
+
+/* 왼쪽 세로 레일: + + 교육 + + 멘토링 … (센터의 4가지 지원) */
+.sb-rail {
+  position: absolute; left: var(--gl); top: 50%; transform: translateY(-50%); z-index: 1;
+  display: grid; gap: 6px; justify-items: start;
+  font: 500 .72rem/1 var(--f-mono); letter-spacing: .06em; color: var(--muted);
+}
+.sb-rail span { display: block; }
+.sb-rail b { font-weight: 600; color: var(--ink); padding: 8px 0; }
+@media (max-width: 1240px) { .sb-rail { display: none; } }
+
+
+/* 문의 카드 버튼도 알약으로: 주 버튼 검정, 나머지 테두리 */
+.sb-cta-actions a { border-radius: 999px; }
+.sb-card.is-accent .sb-cta-actions a.is-solid { background: var(--ink); color: var(--bg); }
+.sb-card.is-accent .sb-cta-actions a.is-line { background: var(--glass); }
+
+/* ---------- 첫 화면 사진: 중장년 창업가 이미지를 그라데이션으로 녹임 ---------- */
+.sb-hero.has-photo { min-height: min(88vh, 780px); display: flex; align-items: center; padding-bottom: 88px; }
+.sb-hero.has-photo .sb-hero-inner { width: 100%; }
+.sb-hero.has-photo h1 { font-size: clamp(2.6rem, 6.2vw, 5.4rem); max-width: 9.5em; }
+.sb-hero.has-photo .sb-hero-sub, .sb-hero.has-photo .sb-lede { max-width: 30em; }
+.sb-hero-photo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.sb-hero-photo img {
+  /* 위로 끌어올려 사진 위쪽 화면 글씨(영문)를 잘라 냄 */
+  position: absolute; right: 0; top: -22%; width: 70%; height: 128%;
+  object-fit: cover; object-position: 42% 50%;
+  filter: saturate(.82) contrast(1.03);
+}
+/* 왼쪽은 얼음빛 바탕으로 덮어 글자를 읽기 쉽게, 사진 쪽은 로고 남색을 살짝 입혀 톤을 맞춤 */
+.sb-hero-shade {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .28) .7px, transparent 1px) 0 0 / 11px 11px,
+    linear-gradient(180deg, transparent 62%, var(--bg) 100%),
+    linear-gradient(90deg, var(--hero-a) 0%, var(--hero-a) 30%,
+      color-mix(in srgb, var(--hero-a) 78%, transparent) 44%,
+      color-mix(in srgb, var(--hero-b) 18%, transparent) 66%,
+      color-mix(in srgb, var(--brand-navy) 22%, transparent) 100%);
+}
+.sb-hero-credit {
+  position: absolute; right: var(--gr); bottom: 96px;
+  font: 500 .68rem var(--f-mono); letter-spacing: .04em; color: rgba(255, 255, 255, .9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+}
+.sb-hero-credit:hover { text-decoration: underline; }
+
+@media (max-width: 720px) {
+  .sb-hero.has-photo { display: block; min-height: 0; padding-top: calc(var(--content-top) + 36vh); padding-bottom: 56px; }
+  .sb-hero-photo img { width: 100%; top: -10%; height: 74%; object-position: 40% 50%; }
+  .sb-hero-shade {
+    background:
+      radial-gradient(circle, rgba(255, 255, 255, .22) .7px, transparent 1px) 0 0 / 11px 11px,
+      linear-gradient(180deg, transparent 0%, transparent 30%,
+        color-mix(in srgb, var(--hero-a) 80%, transparent) 48%, var(--hero-a) 60%, var(--hero-b) 100%);
+  }
+  .sb-hero.has-photo h1 { font-size: clamp(2.3rem, 11vw, 3.3rem); }
+  .sb-hero-credit { bottom: auto; top: calc(var(--content-top) + 26vh); }
+}
+:root[data-motion="reduced"] .sb-card.is-accent { animation: none; }
+
+/* ---------- 카드 반전 효과 (NoraVale 카드 호버) ----------
+ * 마우스를 올리면 카드 가운데에서 작은 네모 픽셀들이 퍼지며 카드가 반전(네거티브)된다.
+ * 원본은 WebGL 셰이더(18px 칸, 가운데에서 바깥으로 번지는 띠)이고, 여기서는
+ * 반전 필터를 건 덮개에 "네모 격자 × 퍼지는 원" 마스크를 씌워 CSS로 흉내 낸다.
+ * hue-rotate(180deg)를 같이 걸어 색상은 유지하고 밝기만 뒤집는다(남색은 남색 계열로 남음).
+ * 마우스가 있는 기기에서만, 키보드로 카드에 들어와도 같은 효과. 움직임 줄이기면 즉시 바뀜. */
+@property --flip-fill { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --flip-spread { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.sb-board > .sb-card, .sb-grid3 > .sb-card, .sb-grid2 > .sb-card, a.sb-card) { position: relative; overflow: hidden; }
+  :is(.sb-board > .sb-card, .sb-grid3 > .sb-card, .sb-grid2 > .sb-card, a.sb-card)::after {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+    --cell: 16px;
+    -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
+    backdrop-filter: invert(1) hue-rotate(180deg);
+    -webkit-mask:
+      repeating-linear-gradient(90deg, #000 0 var(--flip-fill), transparent var(--flip-fill) var(--cell)),
+      repeating-linear-gradient(0deg, #000 0 var(--flip-fill), transparent var(--flip-fill) var(--cell)),
+      radial-gradient(circle at 50% 50%, #000 var(--flip-spread), transparent calc(var(--flip-spread) + 22%));
+    -webkit-mask-composite: source-in, source-in;
+    mask:
+      repeating-linear-gradient(90deg, #000 0 var(--flip-fill), transparent var(--flip-fill) var(--cell)),
+      repeating-linear-gradient(0deg, #000 0 var(--flip-fill), transparent var(--flip-fill) var(--cell)),
+      radial-gradient(circle at 50% 50%, #000 var(--flip-spread), transparent calc(var(--flip-spread) + 22%));
+    mask-composite: intersect;
+    transition: --flip-spread .5s cubic-bezier(.3, .7, .2, 1), --flip-fill .42s cubic-bezier(.3, .7, .2, 1) .06s;
+  }
+  :is(.sb-board > .sb-card, .sb-grid3 > .sb-card, .sb-grid2 > .sb-card, a.sb-card):is(:hover, :focus-visible, :has(:focus-visible))::after {
+    --flip-fill: 16px; --flip-spread: 170%;
+  }
+  /* 반투명 유리 카드는 반전할 때 불투명하게 (뒤 바탕까지 뒤집히지 않도록) */
+  :is(.sb-board > .sb-card, .sb-grid3 > .sb-card, .sb-grid2 > .sb-card, a.sb-card):not(.is-accent):not(.is-inverse):is(:hover, :focus-visible, :has(:focus-visible)) {
+    background: var(--surface);
+  }
+}

@@ -102,3 +102,4 @@ next-env.d.ts
 # ===========================================
 # Uncomment below if you want to exclude uploaded files
 # public/uploads/
+.env*

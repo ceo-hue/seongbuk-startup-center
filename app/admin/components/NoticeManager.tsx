@@ -42,7 +42,7 @@ export function NoticeManager() {
       const data = await res.json();
       setNotices(data);
     } catch (error) {
-      console.error("Failed to fetch notices:", error);
+      console.error("Failed to fetch", error);
     } finally {
       setIsLoading(false);
     }
@@ -131,7 +131,7 @@ export function NoticeManager() {
       setEditingId(null);
       fetchNotices();
     } catch (error) {
-      console.error("Failed to save notice:", error);
+      console.error("Failed to save", error);
     }
   };
 
@@ -142,7 +142,7 @@ export function NoticeManager() {
       await fetch(`/api/notices/${id}`, { method: "DELETE" });
       fetchNotices();
     } catch (error) {
-      console.error("Failed to delete notice:", error);
+      console.error("Failed to delete", error);
     }
   };
 
@@ -175,46 +175,46 @@ export function NoticeManager() {
   };
 
   if (isLoading) {
-    return <div className="text-center text-gray-400">로딩 중...</div>;
+    return <div className="text-center text-muted">로딩 중...</div>;
   }
 
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-white">공지사항 목록</h2>
+        <h2 className="text-xl font-semibold text-ink">공지사항 목록</h2>
         <button
           onClick={() => setIsAdding(true)}
-          className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600"
+          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:opacity-90"
         >
           + 공지사항 추가
         </button>
       </div>
 
       {isAdding && (
-        <form onSubmit={handleSubmit} className="mb-6 rounded-lg bg-white/10 p-4">
+        <form onSubmit={handleSubmit} className="mb-6 rounded-lg bg-ink-tint p-4">
           <div className="mb-4 grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label className="mb-2 block text-sm font-medium text-ink">
                 제목
               </label>
               <input
                 type="text"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
                 placeholder="공지사항 제목"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label className="mb-2 block text-sm font-medium text-ink">
                 카테고리
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full appearance-none rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-white focus:border-blue-500 focus:outline-none [&>option]:bg-slate-800/95 [&>option]:text-white"
+                className="w-full appearance-none rounded-lg border border-line bg-surface px-4 py-2 text-ink focus:border-accent focus:outline-none [&>option]:bg-surface [&>option]:text-ink"
                 style={{
                   backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
                   backgroundPosition: 'right 0.5rem center',
@@ -231,27 +231,27 @@ export function NoticeManager() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label className="mb-2 block text-sm font-medium text-ink">
                 작성자
               </label>
               <input
                 type="text"
                 value={formData.author}
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label className="mb-2 block text-sm font-medium text-ink">
                 날짜 (YY.MM.DD)
               </label>
               <input
                 type="text"
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
                 placeholder="25.03.10"
                 required
               />
@@ -259,13 +259,13 @@ export function NoticeManager() {
           </div>
 
           <div className="mb-4">
-            <label className="mb-2 block text-sm font-medium text-gray-300">
+            <label className="mb-2 block text-sm font-medium text-ink">
               내용
             </label>
             <textarea
               value={formData.content}
               onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-              className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
               placeholder="공지사항 내용을 입력하세요"
               rows={10}
               required
@@ -274,7 +274,7 @@ export function NoticeManager() {
 
           {/* 이미지 업로드 섹션 */}
           <div className="mb-4">
-            <label className="mb-2 block text-sm font-medium text-gray-300">
+            <label className="mb-2 block text-sm font-medium text-ink">
               이미지 첨부
             </label>
             <div className="space-y-3">
@@ -295,7 +295,7 @@ export function NoticeManager() {
                 />
                 <label
                   htmlFor="image-upload"
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-white/10 ${
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm text-ink transition-colors hover:bg-ink-tint ${
                     uploading ? "opacity-50 cursor-not-allowed" : ""
                   }`}
                 >
@@ -310,7 +310,7 @@ export function NoticeManager() {
               {formData.images.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   {formData.images.map((image, index) => (
-                    <div key={index} className="group relative aspect-square overflow-hidden rounded-lg border border-white/20">
+                    <div key={index} className="group relative aspect-square overflow-hidden rounded-lg border border-line">
                       <img
                         src={image}
                         alt={`미리보기 ${index + 1}`}
@@ -319,7 +319,7 @@ export function NoticeManager() {
                       <button
                         type="button"
                         onClick={() => removeImage(index)}
-                        className="absolute right-1 top-1 rounded-full bg-red-500 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                        className="absolute right-1 top-1 rounded-full bg-danger p-1 text-surface opacity-0 transition-opacity group-hover:opacity-100"
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -334,7 +334,7 @@ export function NoticeManager() {
 
           {/* 파일 업로드 섹션 */}
           <div className="mb-4">
-            <label className="mb-2 block text-sm font-medium text-gray-300">
+            <label className="mb-2 block text-sm font-medium text-ink">
               파일 첨부
             </label>
             <div className="space-y-3">
@@ -355,7 +355,7 @@ export function NoticeManager() {
                 />
                 <label
                   htmlFor="file-upload"
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-white/10 ${
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm text-ink transition-colors hover:bg-ink-tint ${
                     uploading ? "opacity-50 cursor-not-allowed" : ""
                   }`}
                 >
@@ -364,7 +364,7 @@ export function NoticeManager() {
                   </svg>
                   {uploading ? "업로드 중..." : "파일 선택"}
                 </label>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-muted">
                   지원 형식: PDF, DOC, DOCX, XLS, XLSX (최대 10MB)
                 </p>
               </div>
@@ -375,20 +375,20 @@ export function NoticeManager() {
                   {formData.files.map((file, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between rounded-lg border border-white/20 bg-white/5 p-3"
+                      className="flex items-center justify-between rounded-lg border border-line bg-surface p-3"
                     >
                       <div className="flex items-center gap-2">
-                        <svg className="h-5 w-5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="h-5 w-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                         </svg>
-                        <span className="text-sm text-gray-300">
+                        <span className="text-sm text-ink">
                           {file.split('/').pop()}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeFile(index)}
-                        className="text-red-400 transition-colors hover:text-red-300"
+                        className="text-danger transition-colors hover:text-danger"
                       >
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -404,7 +404,7 @@ export function NoticeManager() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90"
               disabled={uploading}
             >
               {editingId ? "수정" : "추가"}
@@ -412,7 +412,7 @@ export function NoticeManager() {
             <button
               type="button"
               onClick={cancelEdit}
-              className="rounded-lg bg-gray-600 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+              className="rounded-lg bg-ink-tint px-4 py-2 text-sm font-medium text-ink hover:bg-ink-tint"
             >
               취소
             </button>
@@ -424,33 +424,33 @@ export function NoticeManager() {
         {notices.map((notice) => (
           <div
             key={notice.id}
-            className="rounded-lg bg-white/5 p-4 transition-colors hover:bg-white/10"
+            className="rounded-lg bg-surface p-4 transition-colors hover:bg-ink-tint"
           >
             <div className="mb-2 flex items-start justify-between">
               <div className="flex-1">
                 <div className="mb-1 flex items-center gap-2">
-                  <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-xs text-blue-400">
+                  <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs text-accent">
                     {notice.category}
                   </span>
-                  <span className="text-xs text-gray-400">{notice.date}</span>
-                  <span className="text-xs text-gray-500">조회 {notice.views}</span>
+                  <span className="text-xs text-muted">{notice.date}</span>
+                  <span className="text-xs text-muted">조회 {notice.views}</span>
                 </div>
-                <h3 className="mb-1 font-semibold text-white">{notice.title}</h3>
-                <p className="mb-2 line-clamp-2 text-sm text-gray-300">
+                <h3 className="mb-1 font-semibold text-ink">{notice.title}</h3>
+                <p className="mb-2 line-clamp-2 text-sm text-ink">
                   {notice.content}
                 </p>
-                <p className="text-xs text-gray-400">작성자: {notice.author}</p>
+                <p className="text-xs text-muted">작성자: {notice.author}</p>
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => startEdit(notice)}
-                  className="rounded-lg bg-yellow-500/20 px-3 py-1 text-sm text-yellow-400 hover:bg-yellow-500/30"
+                  className="rounded-lg bg-warn-bg px-3 py-1 text-sm text-warn hover:bg-warn-bg"
                 >
                   수정
                 </button>
                 <button
                   onClick={() => handleDelete(notice.id)}
-                  className="rounded-lg bg-red-500/20 px-3 py-1 text-sm text-red-400 hover:bg-red-500/30"
+                  className="rounded-lg bg-danger-bg px-3 py-1 text-sm text-danger hover:bg-danger-bg"
                 >
                   삭제
                 </button>

@@ -74,7 +74,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
       const data = await res.json();
       setEvents(data);
     } catch (error) {
-      console.error("Failed to fetch events:", error);
+      console.error("Failed to fetch", error);
     } finally {
       setIsLoading(false);
     }
@@ -230,7 +230,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(
-        <div key={`empty-${i}`} className="min-h-[100px] border border-white/5 bg-white/[0.02] p-2"></div>
+        <div key={`empty-${i}`} className="min-h-[100px] border border-line bg-surface p-2"></div>
       );
     }
 
@@ -244,16 +244,16 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
         <div
           key={day}
           onClick={() => setSelectedDate(date)}
-          className={`min-h-[100px] cursor-pointer border border-white/10 p-2 transition-all hover:bg-white/10 ${
-            isToday ? "bg-blue-500/10 border-blue-500/30" : "bg-white/5"
-          } ${isSelected ? "ring-2 ring-blue-500" : ""}`}
+          className={`min-h-[100px] cursor-pointer border border-line p-2 transition-all hover:bg-ink-tint ${
+            isToday ? "bg-accent-tint border-accent" : "bg-surface"
+          } ${isSelected ? "ring-2 ring-accent" : ""}`}
         >
           <div className="mb-1 flex items-center justify-between">
-            <span className={`text-sm font-semibold ${isToday ? "text-blue-400" : "text-white"}`}>
+            <span className={`text-sm font-semibold ${isToday ? "text-accent" : "text-ink"}`}>
               {day}
             </span>
             {dateEvents.length > 0 && (
-              <span className="rounded-full bg-blue-500 px-1.5 py-0.5 text-xs text-white">
+              <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs text-accent-ink">
                 {dateEvents.length}
               </span>
             )}
@@ -267,10 +267,10 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                   key={event.id}
                   className={`rounded px-2 py-1 text-xs font-medium ${
                     myParticipation?.status === "ATTENDING"
-                      ? "bg-green-500/20 text-green-400"
+                      ? "bg-ok-bg text-ok"
                       : myParticipation?.status === "NOT_ATTENDING"
-                      ? "bg-red-500/20 text-red-400"
-                      : "bg-blue-500/20 text-blue-400"
+                      ? "bg-danger-bg text-danger"
+                      : "bg-accent-tint text-accent"
                   }`}
                 >
                   <div className="truncate">{event.title}</div>
@@ -284,7 +284,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
               );
             })}
             {dateEvents.length > 2 && (
-              <div className="text-xs text-gray-500">+{dateEvents.length - 2}개 더</div>
+              <div className="text-xs text-muted">+{dateEvents.length - 2}개 더</div>
             )}
           </div>
         </div>
@@ -301,8 +301,8 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
     if (dateEvents.length === 0) {
       return (
-        <div className="rounded-lg border border-white/10 bg-white/5 p-6 text-center">
-          <p className="text-gray-400">선택한 날짜에 일정이 없습니다.</p>
+        <div className="rounded-lg border border-line bg-surface p-6 text-center">
+          <p className="text-muted">선택한 날짜에 일정이 없습니다.</p>
         </div>
       );
     }
@@ -315,13 +315,13 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
           const isExpanded = expandedEvent === event.id;
 
           return (
-            <div key={event.id} className="rounded-lg border border-white/10 bg-white/5 p-4">
+            <div key={event.id} className="rounded-lg border border-line bg-surface p-4">
               <div className="mb-3">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-white">{event.title}</h4>
+                    <h4 className="font-bold text-ink">{event.title}</h4>
                     {event.category && (
-                      <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-xs text-blue-400">
+                      <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs text-accent">
                         {event.category}
                       </span>
                     )}
@@ -329,7 +329,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                   {isAdmin && (
                     <button
                       onClick={() => handleDeleteEvent(event.id)}
-                      className="flex items-center gap-1 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/30"
+                      className="flex items-center gap-1 rounded-lg bg-danger-bg px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger-bg"
                     >
                       <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -344,7 +344,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                   )}
                 </div>
 
-                <div className="space-y-1 text-xs text-gray-400">
+                <div className="space-y-1 text-xs text-muted">
                   <p>
                     {new Date(event.startDate).toLocaleString("ko-KR")}
                     {event.endDate && ` ~ ${new Date(event.endDate).toLocaleString("ko-KR")}`}
@@ -355,20 +355,20 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                   </p>
                 </div>
 
-                {event.description && <p className="mt-2 text-xs text-gray-300">{event.description}</p>}
+                {event.description && <p className="mt-2 text-xs text-ink">{event.description}</p>}
               </div>
 
               {myParticipation && (
                 <div
                   className={`mb-3 rounded-lg border p-2 ${
                     myParticipation.status === "ATTENDING"
-                      ? "border-green-500/30 bg-green-500/10"
-                      : "border-red-500/30 bg-red-500/10"
+                      ? "border-ok bg-ok-bg"
+                      : "border-danger bg-danger-bg"
                   }`}
                 >
                   <p
                     className={`text-xs font-medium ${
-                      myParticipation.status === "ATTENDING" ? "text-green-400" : "text-red-400"
+                      myParticipation.status === "ATTENDING" ? "text-ok" : "text-danger"
                     }`}
                   >
                     {myParticipation.status === "ATTENDING" ? "✓ 참여 신청함" : "✗ 불참"}
@@ -380,7 +380,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                 <button
                   onClick={() => handleParticipation(event.id, "ATTENDING")}
                   disabled={myParticipation?.status === "ATTENDING"}
-                  className="rounded-lg bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg bg-ok px-3 py-1.5 text-xs font-medium text-surface transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   신청
                 </button>
@@ -388,22 +388,22 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                 <button
                   onClick={() => handleParticipation(event.id, "NOT_ATTENDING")}
                   disabled={myParticipation?.status === "NOT_ATTENDING"}
-                  className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg bg-danger px-3 py-1.5 text-xs font-medium text-surface transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   불참
                 </button>
 
                 <button
                   onClick={() => setExpandedEvent(isExpanded ? null : event.id)}
-                  className="rounded-lg bg-blue-500/20 px-3 py-1.5 text-xs font-medium text-blue-400 transition-colors hover:bg-blue-500/30"
+                  className="rounded-lg bg-accent-tint px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent-tint"
                 >
                   {isExpanded ? "접기" : `댓글 ${event.comments.length}개`}
                 </button>
               </div>
 
               {isExpanded && (
-                <div className="border-t border-white/10 pt-3">
-                  <h5 className="mb-2 text-sm font-semibold text-white">댓글</h5>
+                <div className="border-t border-line pt-3">
+                  <h5 className="mb-2 text-sm font-semibold text-ink">댓글</h5>
 
                   <div className="mb-3 flex gap-2">
                     <input
@@ -411,12 +411,12 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                       value={commentText[event.id] || ""}
                       onChange={(e) => setCommentText({ ...commentText, [event.id]: e.target.value })}
                       onKeyPress={(e) => e.key === "Enter" && handleComment(event.id)}
-                      className="flex-1 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                      className="flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder-muted focus:border-accent focus:outline-none"
                       placeholder="댓글을 입력하세요..."
                     />
                     <button
                       onClick={() => handleComment(event.id)}
-                      className="rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-600"
+                      className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink hover:opacity-90"
                     >
                       등록
                     </button>
@@ -424,20 +424,20 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
                   <div className="space-y-2">
                     {event.comments.length === 0 ? (
-                      <p className="text-xs text-gray-500">댓글이 없습니다.</p>
+                      <p className="text-xs text-muted">댓글이 없습니다.</p>
                     ) : (
                       event.comments.map((comment) => (
-                        <div key={comment.id} className="rounded-lg bg-white/5 p-2">
+                        <div key={comment.id} className="rounded-lg bg-surface p-2">
                           <div className="mb-1 flex items-center gap-2">
-                            <span className="text-xs font-medium text-white">{comment.user.name}</span>
+                            <span className="text-xs font-medium text-ink">{comment.user.name}</span>
                             {comment.user.company && (
-                              <span className="text-[10px] text-gray-500">· {comment.user.company}</span>
+                              <span className="text-[10px] text-muted">· {comment.user.company}</span>
                             )}
-                            <span className="text-[10px] text-gray-500">
+                            <span className="text-[10px] text-muted">
                               · {new Date(comment.createdAt).toLocaleString("ko-KR")}
                             </span>
                           </div>
-                          <p className="text-xs text-gray-300">{comment.content}</p>
+                          <p className="text-xs text-ink">{comment.content}</p>
                         </div>
                       ))
                     )}
@@ -454,7 +454,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="text-gray-400">로딩 중...</div>
+        <div className="text-muted">로딩 중...</div>
       </div>
     );
   }
@@ -466,7 +466,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
         <div className="mb-4">
           <button
             onClick={() => setIsCreating(!isCreating)}
-            className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600"
+            className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:opacity-90"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -483,29 +483,29 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
       {/* Create Event Form */}
       {isAdmin && isCreating && (
-        <div className="mb-4 rounded-lg border border-white/10 bg-white/5 p-4">
-          <h3 className="mb-3 text-lg font-semibold text-white">새 일정 만들기</h3>
+        <div className="mb-4 rounded-lg border border-line bg-surface p-4">
+          <h3 className="mb-3 text-lg font-semibold text-ink">새 일정 만들기</h3>
           <form onSubmit={handleCreateEvent} className="space-y-3">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-300">
-                제목 <span className="text-red-400">*</span>
+              <label className="mb-1 block text-sm font-medium text-ink">
+                제목 <span className="text-danger">*</span>
               </label>
               <input
                 type="text"
                 value={newEvent.title}
                 onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-muted focus:border-accent focus:outline-none"
                 placeholder="일정 제목을 입력하세요"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-300">설명</label>
+              <label className="mb-1 block text-sm font-medium text-ink">설명</label>
               <textarea
                 value={newEvent.description}
                 onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-muted focus:border-accent focus:outline-none"
                 placeholder="일정 설명을 입력하세요"
                 rows={3}
               />
@@ -513,54 +513,54 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-300">
-                  시작일시 <span className="text-red-400">*</span>
+                <label className="mb-1 block text-sm font-medium text-ink">
+                  시작일시 <span className="text-danger">*</span>
                 </label>
                 <input
                   type="datetime-local"
                   value={newEvent.startDate}
                   onChange={(e) => setNewEvent({ ...newEvent, startDate: e.target.value })}
-                  className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-300">종료일시</label>
+                <label className="mb-1 block text-sm font-medium text-ink">종료일시</label>
                 <input
                   type="datetime-local"
                   value={newEvent.endDate}
                   onChange={(e) => setNewEvent({ ...newEvent, endDate: e.target.value })}
-                  className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-300">장소</label>
+              <label className="mb-1 block text-sm font-medium text-ink">장소</label>
               <input
                 type="text"
                 value={newEvent.location}
                 onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
-                className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-muted focus:border-accent focus:outline-none"
                 placeholder="장소를 입력하세요"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-300">카테고리</label>
+                <label className="mb-1 block text-sm font-medium text-ink">카테고리</label>
                 <input
                   type="text"
                   value={newEvent.category}
                   onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}
-                  className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-muted focus:border-accent focus:outline-none"
                   placeholder="예: 멘토링, 교육, 네트워킹"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-300">최대 참여자 수</label>
+                <label className="mb-1 block text-sm font-medium text-ink">최대 참여자 수</label>
                 <input
                   type="number"
                   value={newEvent.maxParticipants || ""}
@@ -570,7 +570,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
                       maxParticipants: e.target.value ? parseInt(e.target.value) : undefined,
                     })
                   }
-                  className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-muted focus:border-accent focus:outline-none"
                   placeholder="제한 없음"
                   min="1"
                 />
@@ -579,7 +579,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600"
+              className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:opacity-90"
             >
               일정 만들기
             </button>
@@ -588,10 +588,10 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
       )}
 
       {/* Calendar Header */}
-      <div className="mb-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3">
+      <div className="mb-4 flex items-center justify-between rounded-lg border border-line bg-surface p-3">
         <button
           onClick={goToPreviousMonth}
-          className="rounded-lg bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+          className="rounded-lg bg-ink-tint p-2 text-ink transition-colors hover:bg-ink-tint"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -599,12 +599,12 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
         </button>
 
         <div className="flex items-center gap-3">
-          <h3 className="text-lg font-bold text-white">
+          <h3 className="text-lg font-bold text-ink">
             {currentDate.getFullYear()}년 {currentDate.getMonth() + 1}월
           </h3>
           <button
             onClick={goToToday}
-            className="rounded-lg bg-blue-500/20 px-2 py-1 text-xs font-medium text-blue-400 transition-colors hover:bg-blue-500/30"
+            className="rounded-lg bg-accent-tint px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-tint"
           >
             오늘
           </button>
@@ -612,7 +612,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
 
         <button
           onClick={goToNextMonth}
-          className="rounded-lg bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+          className="rounded-lg bg-ink-tint p-2 text-ink transition-colors hover:bg-ink-tint"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -621,13 +621,13 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
       </div>
 
       {/* Calendar Grid */}
-      <div className="mb-4 rounded-lg border border-white/10 bg-white/5 p-3">
+      <div className="mb-4 rounded-lg border border-line bg-surface p-3">
         <div className="mb-2 grid grid-cols-7 gap-1">
           {["일", "월", "화", "수", "목", "금", "토"].map((day, index) => (
             <div
               key={day}
               className={`py-1 text-center text-xs font-semibold ${
-                index === 0 ? "text-red-400" : index === 6 ? "text-blue-400" : "text-gray-400"
+                index === 0 ? "text-danger" : index === 6 ? "text-accent" : "text-muted"
               }`}
             >
               {day}
@@ -641,7 +641,7 @@ export function CalendarSection({ userId, userRole }: CalendarSectionProps) {
       {/* Selected Date Events */}
       {selectedDate && (
         <div>
-          <h4 className="mb-3 text-lg font-bold text-white">
+          <h4 className="mb-3 text-lg font-bold text-ink">
             {selectedDate.getMonth() + 1}월 {selectedDate.getDate()}일 일정
           </h4>
           {renderSelectedDateEvents()}

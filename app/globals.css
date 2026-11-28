@@ -1,37 +1,38 @@
+@import "./styles/tokens.css";
+@import "./styles/shell.css";
+@import "./styles/components.css";
+@import "./styles/content.css";
+@import "./styles/effects.css";
+@import "./styles/ice.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  transition: color .3s;
 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+/* 고정된 상단 메뉴에 섹션 제목이 가리지 않도록 */
+[id] { scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 16px); }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+  .text-balance { text-wrap: balance; }
 }
 
-/* 스크롤바 숨기기 (기능은 유지) */
-* {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+/* 설정: 움직임 줄이기 / 흐림 효과 줄이기 */
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
+  transition: none !important; animation: none !important; scroll-behavior: auto !important;
 }
-
-*::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; }
 }

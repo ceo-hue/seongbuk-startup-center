@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
+import { canAccessContent, type UserRole, type Visibility } from "@/lib/permissions";
 import { logInfo, logWarning, logError } from "@/lib/core/error/error-logger";
 import { logDataCreate } from "@/lib/core/audit/audit-logger";
 
@@ -69,25 +70,32 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { programId, programTitle, message } = body;
+  const programId = Number(body.programId);
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 1000) || null : null;
 
-  // 개발 환경에서는 검증 완화
-  if (process.env.NODE_ENV === 'production') {
-    if (!programTitle) {
-      return NextResponse.json(
-        { error: "프로그램 제목은 필수입니다." },
-        { status: 400 }
-      );
-    }
-  } else if (!programTitle) {
-    await logWarning('개발 모드 - 신청 필수 필드 누락', { programTitle: !!programTitle });
+  // 프로그램은 DB에서 확인 (제목은 브라우저가 보낸 값을 믿지 않고 DB 값을 쓴다)
+  if (!Number.isInteger(programId) || programId <= 0) {
+    return NextResponse.json({ error: "신청할 프로그램을 확인해 주세요." }, { status: 400 });
+  }
+  const program = await prisma.program.findUnique({ where: { id: programId }, select: { title: true, visibility: true } });
+  if (!program || !canAccessContent(user.role as UserRole, program.visibility as Visibility)) {
+    return NextResponse.json({ error: "신청할 수 없는 프로그램입니다." }, { status: 404 });
+  }
+
+  // 같은 프로그램에 검토 중이거나 승인된 신청이 있으면 중복 신청을 막는다 (반려된 뒤 재신청은 허용)
+  const existing = await prisma.application.findFirst({
+    where: { userId: user.userId, programId, status: { in: ["PENDING", "APPROVED"] } },
+    select: { id: true },
+  });
+  if (existing) {
+    return NextResponse.json({ error: "이미 신청한 프로그램이에요. 마이페이지에서 상태를 확인해 주세요." }, { status: 409 });
   }
 
   const application = await prisma.application.create({
     data: {
       userId: user.userId,
       programId,
-      programTitle,
+      programTitle: program.title,
       message,
     },
   });

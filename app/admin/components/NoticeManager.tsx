@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { uploadFile } from "./upload";
 
 interface Notice {
   id: number;
@@ -51,20 +52,8 @@ export function NoticeManager() {
   const handleFileUpload = async (file: File, type: "image" | "file") => {
     try {
       setUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", "notices");
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        throw new Error("파일 업로드 실패");
-      }
-
-      const data = await res.json();
+      // Supabase Storage로 직접 업로드 (app/admin/components/upload.ts)
+      const data = await uploadFile(file, "notices");
 
       if (type === "image") {
         setFormData(prev => ({
@@ -79,7 +68,7 @@ export function NoticeManager() {
       }
     } catch (error) {
       console.error("File upload error:", error);
-      alert("파일 업로드에 실패했습니다.");
+      alert(error instanceof Error ? error.message : "파일 업로드에 실패했습니다.");
     } finally {
       setUploading(false);
     }
@@ -281,7 +270,7 @@ export function NoticeManager() {
               <div>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
@@ -341,7 +330,7 @@ export function NoticeManager() {
               <div>
                 <input
                   type="file"
-                  accept=".pdf,.doc,.docx,.xls,.xlsx"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.hwp,.hwpx"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
@@ -365,7 +354,7 @@ export function NoticeManager() {
                   {uploading ? "업로드 중..." : "파일 선택"}
                 </label>
                 <p className="mt-1 text-xs text-muted">
-                  지원 형식: PDF, DOC, DOCX, XLS, XLSX (최대 10MB)
+                  지원 형식: PDF, DOC, DOCX, XLS, XLSX, HWP, HWPX (파일당 최대 10MB)
                 </p>
               </div>
 

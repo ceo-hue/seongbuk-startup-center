@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
+import { requireAdmin } from "@/lib/guards";
 import { logWarning, logError } from "@/lib/core/error/error-logger";
 import { logDataUpdate, logDataDelete } from "@/lib/core/audit/audit-logger";
 
@@ -14,22 +15,10 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = getUserFromRequest(request);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "로그인이 필요합니다." },
-        { status: 401 }
-      );
-    }
-
-    if (user.role !== "ADMIN") {
-      await logWarning('신청 상태 업데이트 거부 - 권한 부족', { userId: user.userId, role: user.role });
-      return NextResponse.json(
-        { error: "관리자 권한이 필요합니다." },
-        { status: 403 }
-      );
-    }
+    // 관리자만 (DB에서 현재 역할 재확인 — lib/guards.ts)
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
+    const user = getUserFromRequest(request)!;
 
     const { id: idString } = await params;
     const id = parseInt(idString);
@@ -42,15 +31,26 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { status, reviewNote } = body;
+    const { status } = body;
+    const reviewNote = typeof body.reviewNote === "string" ? body.reviewNote.trim().slice(0, 500) || null : null;
 
+    if (!["PENDING", "APPROVED", "REJECTED"].includes(status)) {
+      return NextResponse.json({ error: "상태 값이 올바르지 않습니다." }, { status: 400 });
+    }
+    const exists = await prisma.application.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) {
+      return NextResponse.json({ error: "신청을 찾을 수 없습니다." }, { status: 404 });
+    }
+
+    // 다시 "검토 중"으로 돌리면 검토 기록을 비운다
+    const reviewed = status !== "PENDING";
     const application = await prisma.application.update({
       where: { id },
       data: {
         status,
-        reviewNote,
-        reviewedAt: new Date(),
-        reviewedBy: user.name,
+        reviewNote: reviewed ? reviewNote : null,
+        reviewedAt: reviewed ? new Date() : null,
+        reviewedBy: reviewed ? user.name : null,
       },
     });
 

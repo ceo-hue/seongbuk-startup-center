@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { uploadFile } from "./upload";
 
 interface Company {
   id: number;
@@ -54,20 +55,8 @@ export function CompanyManager() {
   const handleFileUpload = async (file: File, type: "logo" | "image") => {
     try {
       setUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", "companies");
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        throw new Error("파일 업로드 실패");
-      }
-
-      const data = await res.json();
+      // Supabase Storage로 직접 업로드 (app/admin/components/upload.ts)
+      const data = await uploadFile(file, "companies");
 
       if (type === "logo") {
         setFormData(prev => ({
@@ -82,7 +71,7 @@ export function CompanyManager() {
       }
     } catch (error) {
       console.error("File upload error:", error);
-      alert("파일 업로드에 실패했습니다.");
+      alert(error instanceof Error ? error.message : "파일 업로드에 실패했습니다.");
     } finally {
       setUploading(false);
     }
@@ -315,7 +304,7 @@ export function CompanyManager() {
               <div>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
@@ -371,7 +360,7 @@ export function CompanyManager() {
               <div>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {

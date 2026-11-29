@@ -55,7 +55,19 @@ export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Prop
         <p className="sb-muted" style={{ fontSize: ".9rem" }}>
           {s.note}
         </p>
-        {existing?.reviewNote && <p style={{ fontSize: ".9rem" }}>센터 메모: {existing.reviewNote}</p>}
+        {existing?.reviewNote && existing.status === status && <p style={{ fontSize: ".9rem" }}>센터 메모: {existing.reviewNote}</p>}
+        {status === "REJECTED" && (
+          <button
+            type="button"
+            className="sb-btn is-accent is-block"
+            onClick={() => {
+              setStatus(null);
+              setOpen(true);
+            }}
+          >
+            다시 신청하기
+          </button>
+        )}
         <Link className="sb-btn is-block" href="/mypage">
           마이페이지에서 보기
         </Link>

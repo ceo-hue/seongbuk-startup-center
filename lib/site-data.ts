@@ -120,7 +120,16 @@ export function excerpt(text: string, len = 90) {
 }
 
 export function fileName(path: string) {
-  const last = path.split("/").pop() || "파일";
+  // Supabase Storage 문서: ...?download=원래파일명 에 원래 이름이 들어 있다
+  const dl = path.match(/[?&]download=([^&#]+)/);
+  if (dl) {
+    try {
+      return decodeURIComponent(dl[1]);
+    } catch {
+      return dl[1];
+    }
+  }
+  const last = path.split("?")[0].split("/").pop() || "파일";
   // 업로드 시 붙인 "타임스탬프-해시" 접두어는 떼고 보여준다
   return decodeURIComponent(last.replace(/^\d{10,}-[0-9a-f]{8,}[-_.]?/i, "") || last);
 }

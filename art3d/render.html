@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>카드 그림 3D 촬영</title>
+<style>
+  body { margin: 0; background: #8a8a96; font: 14px sans-serif; }
+  canvas { display: block; width: 600px; height: auto; }
+  #status { padding: 8px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="status">렌더 중…</div>
+<script type="module">
+/*
+ * 카드 그림 3D 장면 — 모든 장면이 같은 받침·빛·카메라·색표를 쓴다 (세트 통일).
+ * ?kind=residency|recruitment|education|ai|network  &mode=day|lit|night
+ *   day   : 밝은 화면 기본
+ *   lit   : 밝은 화면에서 카드에 마우스를 올렸을 때 (불·화면이 켜짐)
+ *   night : 어두운 화면
+ * 다시 찍는 방법은 art3d/README.md 참고.
+ */
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const q = new URLSearchParams(location.search);
+const kind = q.get("kind") || "residency";
+const mode = ["day", "lit", "night"].includes(q.get("mode")) ? q.get("mode") : "day";
+const night = mode === "night";
+const on = mode !== "day"; // 불·화면 켜짐
+const isCity = kind === "city";
+const W = isCity ? 2000 : 1800, H = isCity ? 1600 : 1300;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = night ? 1.0 : 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = night ? 0.12 : 0.38;
+
+// ---------- 색표: 로고 남색·주황 + 중립 + 민트(자연) ----------
+const C = night
+  ? { wall: 0x5a5f9e, wallTop: 0x6c72b4, slab: 0x3a3e78, grass: 0x2f5a58, leaf: 0x3f7f70, path: 0x484d8c, board: 0x7a80c0 }
+  : { wall: 0xf3f4fb, wallTop: 0xffffff, slab: 0xe4e6f4, grass: 0xc4e8d4, leaf: 0x86cdb0, path: 0xd7daee, board: 0xffffff };
+const clay = (color, rough = 0.82) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 });
+const glow = (color, emissive, day, nightI) =>
+  new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: night ? nightI : day, roughness: 0.4 });
+const M = {
+  wall: clay(C.wall), wallTop: clay(C.wallTop), board: clay(C.board, 0.6),
+  navy: clay(0x2d3192, 0.6), orange: clay(0xf48032, 0.6), mint: clay(0x5faf8e, 0.7),
+  slab: clay(C.slab), grass: clay(C.grass, 0.95), path: clay(C.path, 0.9), leaf: clay(C.leaf, 0.9),
+  trunk: clay(0x8c7b6b), skin: clay(0xe8c6a8, 0.7), dark: clay(0x24286e, 0.5),
+  glass: new THREE.MeshStandardMaterial({ color: night ? 0x1c2456 : 0x8ea4e2, roughness: 0.08, metalness: 0.35 }),
+  lit: glow(night ? 0xffb070 : 0xffa564, 0xf48032, 0.5, 1.7),
+  screen: new THREE.MeshStandardMaterial({ color: night ? 0x141850 : 0x262a7a, roughness: 0.25, metalness: 0.3 }),
+  screenOn: glow(0x3a40b0, 0x4a52d8, 0.55, 1.2),
+  ink: on ? glow(0xffffff, 0xdfe4ff, 0.5, 1.1) : clay(0xe9ecfb, 0.6),
+  inkWarm: on ? glow(0xffb070, 0xf48032, 0.7, 1.8) : clay(0xf48032, 0.6),
+  solar: new THREE.MeshStandardMaterial({ color: 0x2a2f86, roughness: 0.25, metalness: 0.5 }),
+  lamp: glow(0xffe2bf, 0xffb36a, on ? 1.2 : 0.3, 3),
+  node: on ? glow(0xdfe4ff, 0x8f97ff, 0.7, 1.6) : clay(0xffffff, 0.5),
+  link: on ? glow(0xc9ceff, 0x6f78f0, 0.5, 1.2) : clay(0xb9bee6, 0.5),
+};
+
+// ---------- 도우미 (x 오른쪽 뒤 · z 왼쪽 앞 · y 위) ----------
+let target = scene; // 도시 장면에서는 구역 그룹 안에 넣는다
+const add = (m) => { m.castShadow = true; m.receiveShadow = true; target.add(m); return m; };
+function box(x0, y0, z0, x1, y1, z1, mat, r = 0.04) {
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+  const g = r > 0 ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, mat);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return add(m);
+}
+function ball(x, y, z, r, mat) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), mat);
+  m.position.set(x, y, z);
+  return add(m);
+}
+function cyl(x, y, z, r0, r1, h, mat, seg = 24) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat);
+  m.position.set(x, y + h / 2, z);
+  return add(m);
+}
+function tube(a, b, r, mat) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 12), mat);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  return add(m);
+}
+function tree(x, z, r = 0.62, h = 1.1) {
+  cyl(x, 0, z, 0.05, 0.07, h, M.trunk, 10);
+  for (const [dx, dy, dz, s] of [[0, 0, 0, 1], [0.22, -0.18, 0.12, 0.7], [-0.2, -0.12, -0.1, 0.72]]) ball(x + dx, h + dy, z + dz, r * s, M.leaf);
+}
+function plant(x, z, s = 1) {
+  cyl(x, 0, z, 0.2 * s, 0.15 * s, 0.32 * s, M.orange);
+  ball(x, 0.55 * s, z, 0.3 * s, M.leaf);
+  ball(x + 0.12 * s, 0.75 * s, z - 0.05 * s, 0.2 * s, M.leaf);
+}
+function person(x, z, mat, { sit = false, base = 0 } = {}) {
+  if (sit) {
+    cyl(x, base, z, 0.17, 0.17, 0.42, M.dark);
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.3, 6, 16), mat);
+    b.position.set(x, base + 0.73, z); add(b);
+    ball(x, base + 1.1, z, 0.15, M.skin);
+  } else {
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.56, 6, 16), mat);
+    b.position.set(x, base + 0.44, z); add(b);
+    ball(x, base + 1.04, z, 0.15, M.skin);
+  }
+}
+function slab() { if (target === scene) box(0, -0.5, 0, 9, 0, 9, M.slab, 0.22); }
+// 떠 있는 연결망: 가운데 주황 허브 + 둘레 노드
+function net(cx, cy, cz, R, s) {
+  const hub = [cx, cy, cz];
+  ball(...hub, 0.42 * s, M.inkWarm);
+  const nodes = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.2;
+    nodes.push([cx + Math.cos(a) * R, cy - 0.75 * s + Math.sin(i * 1.7) * 0.35 * s, cz + Math.sin(a) * R]);
+  }
+  nodes.forEach((n, i) => {
+    ball(...n, (i % 3 === 0 ? 0.26 : 0.2) * s, [M.node, M.navy, M.mint][i % 3]);
+    tube(hub, n, 0.05 * s, M.link);
+    tube(n, nodes[(i + 1) % nodes.length], 0.035 * s, M.link);
+  });
+}
+
+// ---------- 장면 ----------
+const SCENES = {
+  // 입주모집: 2층 입주 건물
+  residency() {
+    slab();
+    box(0.3, 0, 5.8, 2.7, 0.06, 8.7, M.grass, 0.03);
+    box(5.8, 0, 5.6, 7.1, 0.025, 9.0, M.path, 0.01);
+    const lit = new Set(on ? ["f0", "f1", "f3", "s0", "s1", "shop", "shopSide"] : ["f1", "shop"]);
+    box(1.4, 0, 1.2, 7.4, 2.0, 5.6, M.wall, 0.05);
+    box(1.7, 0.2, 5.6, 5.7, 1.8, 5.66, lit.has("shop") ? M.lit : M.glass, 0);
+    box(1.7, 0.2, 5.6, 3.2, 1.8, 5.665, M.glass, 0);
+    for (const x of [2.5, 3.3, 4.1, 4.9]) box(x - 0.025, 0.2, 5.6, x + 0.025, 1.8, 5.7, M.wallTop, 0);
+    box(6.0, 0, 5.6, 7.0, 1.6, 5.66, M.dark, 0);
+    box(5.8, 1.8, 5.6, 7.2, 1.95, 6.3, M.wallTop, 0.03);
+    box(7.4, 0.3, 1.6, 7.46, 1.7, 5.2, lit.has("shopSide") ? M.lit : M.glass, 0);
+    box(1.35, 2.0, 1.15, 7.45, 2.3, 5.65, M.navy, 0.04);
+    box(1.4, 2.3, 1.2, 7.4, 4.4, 5.6, M.wall, 0.05);
+    [[1.8, 2.8], [3.1, 4.1], [4.4, 5.4], [5.7, 7.0]].forEach(([x0, x1], i) => {
+      box(x0 - 0.08, 2.62, 5.6, x1 + 0.08, 4.08, 5.64, M.wallTop, 0.01);
+      box(x0, 2.7, 5.62, x1, 4.0, 5.68, lit.has(`f${i}`) ? M.lit : M.glass, 0);
+    });
+    [[1.6, 2.5], [2.8, 3.7]].forEach(([z0, z1], i) => {
+      box(7.4, 2.62, z0 - 0.08, 7.44, 4.08, z1 + 0.08, M.wallTop, 0.01);
+      box(7.42, 2.7, z0, 7.48, 4.0, z1, lit.has(`s${i}`) ? M.lit : M.glass, 0);
+    });
+    box(7.42, 2.5, 4.1, 7.5, 4.2, 4.9, M.orange, 0.02);
+    const pt = 0.25;
+    box(1.4, 4.4, 1.2, 7.4, 4.75, 1.2 + pt, M.wall, 0.04);
+    box(1.4, 4.4, 5.6 - pt, 7.4, 4.75, 5.6, M.wall, 0.04);
+    box(1.4, 4.4, 1.2, 1.4 + pt, 4.75, 5.6, M.wall, 0.04);
+    box(7.4 - pt, 4.4, 1.2, 7.4, 4.75, 5.6, M.wall, 0.04);
+    box(1.5, 4.4, 1.3, 7.3, 4.5, 5.5, M.slab, 0);
+    box(5.6, 4.5, 1.7, 6.7, 5.6, 2.8, M.wall, 0.05);
+    box(5.9, 4.5, 2.8, 6.4, 5.2, 2.84, M.orange, 0);
+    for (const [x, z] of [[2.0, 1.8], [3.6, 1.8], [2.0, 3.0], [3.6, 3.0]]) {
+      const p = add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.95), M.solar));
+      p.position.set(x + 0.65, 4.85, z + 0.47); p.rotation.x = 0.32;
+    }
+    for (const x of [2.2, 3.4, 4.6]) { box(x, 4.5, 4.7, x + 0.7, 4.75, 5.1, M.trunk, 0.03); ball(x + 0.35, 4.95, 4.9, 0.28, M.leaf); }
+    tree(8.3, 0.9, 0.55, 1.2); tree(1.0, 8.0, 0.68, 1.15); tree(2.1, 6.6, 0.52, 1.0); tree(0.8, 6.4, 0.42, 0.85);
+    person(6.4, 7.0, M.orange); person(4.6, 7.6, M.navy); person(5.0, 7.8, M.mint);
+    cyl(4.0, 0, 6.4, 0.03, 0.04, 1.6, M.dark, 10); ball(4.0, 1.66, 6.4, 0.13, M.lamp);
+    return [[4.0, 1.6, 6.6], [4.6, 1.0, 6.4]];
+  },
+
+  // 프로그램 모집: 발표 무대 + 객석, 주황 의자 하나가 "당신의 자리"
+  recruitment() {
+    slab();
+    box(0.9, 0, 0.9, 7.6, 0.4, 3.9, M.path, 0.08);              // 무대
+    box(0.9, 0.05, 3.9, 7.6, 0.38, 3.96, M.navy, 0.01);          // 무대 앞 남색 띠
+    box(1.4, 0.4, 0.9, 6.6, 3.9, 1.12, M.dark, 0.06);            // 화면 틀
+    box(1.55, 0.6, 1.12, 6.45, 3.75, 1.15, on ? M.screenOn : M.screen, 0);
+    [0.45, 0.75, 1.1, 1.55, 2.1].forEach((h, i) => box(2.0 + i * 0.75, 0.9, 1.15, 2.45 + i * 0.75, 0.9 + h, 1.2, i === 4 ? M.inkWarm : M.ink, 0.02));
+    box(5.6, 0.4, 2.7, 6.4, 1.45, 3.3, M.navy, 0.05);            // 연단
+    box(5.5, 1.45, 2.6, 6.5, 1.55, 3.4, M.wallTop, 0.03);
+    person(4.4, 2.9, M.orange, { base: 0.4 });                  // 발표자
+    const seats = [[1.6, 5.4], [2.7, 5.4], [3.8, 5.4], [4.9, 5.4], [6.0, 5.4], [1.6, 6.7], [2.7, 6.7], [3.8, 6.7], [4.9, 6.7], [6.0, 6.7], [2.2, 8.0], [3.3, 8.0], [4.4, 8.0], [5.5, 8.0]];
+    const people = { 0: M.navy, 1: M.mint, 3: M.navy, 4: M.mint, 5: M.mint, 6: M.navy, 8: M.orange, 9: M.navy, 11: M.navy, 13: M.mint };
+    seats.forEach(([x, z], i) => {
+      if (people[i]) person(x, z, people[i], { sit: true });
+      else if (i === 7) { cyl(x, 0, z, 0.2, 0.2, 0.42, M.orange); box(x - 0.2, 0.42, z + 0.12, x + 0.2, 0.95, z + 0.22, M.orange, 0.04); }
+      else { cyl(x, 0, z, 0.18, 0.18, 0.42, M.wallTop); box(x - 0.18, 0.42, z + 0.12, x + 0.18, 0.9, z + 0.2, M.wallTop, 0.04); }
+    });
+    cyl(7.9, 0, 4.6, 0.04, 0.05, 2.3, M.dark, 10);                // 조명대
+    const head = cyl(7.9, 2.2, 4.6, 0.2, 0.28, 0.4, M.dark);
+    head.rotation.z = 0.7; head.rotation.x = 0.4;
+    ball(7.75, 2.32, 4.45, 0.12, M.lamp);
+    box(7.6, 0, 6.3, 8.4, 0.1, 6.7, M.dark, 0.03);                 // 세움 현수막
+    box(7.85, 0.1, 6.45, 8.15, 2.4, 6.55, M.orange, 0.04);
+    tree(8.3, 0.8, 0.5, 1.1); plant(0.6, 8.4, 0.9);
+    return [[4.2, 2.6, 3.4], [7.6, 2.3, 4.3]];
+  },
+
+  // 창업교육: 단면 교실, 칠판에 계단 그래프, 수강생
+  education() {
+    slab();
+    box(0.5, 0, 0.5, 8.5, 0.06, 8.5, M.path, 0.04);
+    box(0.5, 0, 0.5, 8.5, 3.3, 0.85, M.wall, 0.06);               // 뒷벽
+    box(0.5, 0, 0.5, 0.85, 3.3, 6.4, M.wall, 0.06);               // 옆벽
+    box(0.85, 1.2, 2.4, 0.9, 2.7, 4.9, M.wallTop, 0);             // 창틀
+    box(0.88, 1.3, 2.5, 0.93, 2.6, 4.8, on ? M.lit : M.glass, 0);
+    box(1.5, 1.05, 0.85, 7.0, 3.0, 0.95, M.wallTop, 0.03);        // 칠판 틀
+    box(1.6, 1.15, 0.95, 6.9, 2.9, 0.98, M.board, 0);
+    [0.3, 0.55, 0.8, 1.05, 1.35].forEach((h, i) => box(2.0 + i * 0.85, 1.35, 0.98, 2.6 + i * 0.85, 1.35 + h, 1.03, i === 4 ? M.inkWarm : M.navy, 0.02));
+    for (const [x, z] of [[2.0, 3.4], [4.6, 3.4], [2.0, 5.7], [4.6, 5.7]]) {
+      for (const [lx, lz] of [[0.1, 0.1], [1.7, 0.1], [0.1, 0.8], [1.7, 0.8]]) box(x + lx - 0.04, 0, z + lz - 0.04, x + lx + 0.04, 0.75, z + lz + 0.04, M.dark, 0);
+      box(x, 0.75, z, x + 1.8, 0.85, z + 0.9, M.wallTop, 0.03);
+      box(x + 0.55, 0.85, z + 0.2, x + 1.25, 0.9, z + 0.6, M.dark, 0.01);           // 노트북
+      const scr = add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.03), on ? M.screenOn : M.screen));
+      scr.position.set(x + 0.9, 1.1, z + 0.2); scr.rotation.x = -0.25;
+    }
+    person(2.9, 4.75, M.navy, { sit: true }); person(5.5, 4.75, M.mint, { sit: true });
+    person(2.9, 7.05, M.mint, { sit: true }); person(5.5, 7.05, M.navy, { sit: true });
+    person(7.6, 2.0, M.orange);                                    // 강사
+    plant(7.9, 7.8, 1.1); plant(1.3, 7.8, 0.8);
+    return [[3.5, 2.6, 4.5], [6.0, 2.6, 5.5]];
+  },
+
+  // 생성형 AI: 큰 노트북 화면 속 대화 → 오른쪽에 떠오르는 시제품 블록
+  ai() {
+    slab();
+    box(1.0, 0, 2.6, 6.6, 0.28, 6.4, M.wall, 0.12);               // 노트북 몸체
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) box(1.45 + c * 0.47, 0.28, 2.95 + r * 0.42, 1.8 + c * 0.47, 0.33, 3.25 + r * 0.42, M.navy, 0.02);
+    box(3.0, 0.28, 4.85, 4.6, 0.3, 5.95, M.wallTop, 0.03);        // 터치패드
+    const lid = new THREE.Group();
+    lid.position.set(3.8, 0.28, 2.6); lid.rotation.x = -0.22; target.add(lid);
+    const L = (x0, y0, x1, y1, z0, z1, mat, r = 0.04) => {
+      const g = new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 3, Math.min(r, (x1 - x0) / 2.01, (y1 - y0) / 2.01, (z1 - z0) / 2.01));
+      const m = new THREE.Mesh(g, mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      m.castShadow = true; m.receiveShadow = true; lid.add(m); return m;
+    };
+    L(-2.8, 0, 2.8, 3.6, -0.18, 0, M.wall, 0.12);
+    L(-2.55, 0.25, 2.55, 3.35, 0, 0.02, on ? M.screenOn : M.screen, 0);
+    L(-2.3, 2.6, -0.4, 3.05, 0.02, 0.06, M.ink, 0.08);             // 대화 말풍선
+    L(-2.3, 1.95, -0.9, 2.4, 0.02, 0.06, M.ink, 0.08);
+    L(-2.3, 1.3, -0.2, 1.75, 0.02, 0.06, M.inkWarm, 0.08);         // 입력(프롬프트)
+    L(0.2, 0.6, 2.3, 3.05, 0.02, 0.07, M.wallTop, 0.08);           // 만들어진 결과 카드
+    L(0.45, 2.2, 2.05, 2.8, 0.07, 0.1, M.navy, 0.04);
+    L(0.45, 1.65, 1.8, 1.85, 0.07, 0.1, M.ink, 0.03);
+    L(0.45, 1.3, 1.4, 1.5, 0.07, 0.1, M.ink, 0.03);
+    L(1.55, 0.85, 2.05, 1.25, 0.07, 0.11, M.inkWarm, 0.06);
+    // 떠오르는 시제품 블록
+    box(6.9, 0, 5.6, 8.3, 0.5, 7.0, M.wallTop, 0.1);
+    box(7.1, 0.5, 5.8, 8.1, 1.2, 6.8, M.navy, 0.12);
+    box(7.25, 1.45, 5.95, 7.95, 2.0, 6.65, M.orange, 0.12);
+    const cube = box(7.35, 2.35, 6.05, 7.85, 2.75, 6.55, M.mint, 0.1);
+    cube.rotation.y = 0.5; cube.rotation.x = 0.3;
+    for (const [x, y, z, s] of [[6.6, 3.0, 5.2, 0.09], [8.4, 3.2, 6.0, 0.07], [6.9, 3.6, 6.6, 0.06]]) {
+      const sp = add(new THREE.Mesh(new THREE.OctahedronGeometry(s), M.inkWarm)); sp.position.set(x, y, z);
+    }
+    person(7.4, 8.1, M.mint); person(2.0, 7.8, M.navy);
+    plant(8.2, 1.2, 1.0); tree(0.9, 1.0, 0.5, 1.0);
+    return [[3.8, 2.0, 3.6], [7.6, 2.2, 6.4]];
+  },
+
+  // 창업네트워크: 원탁에 모인 사람들 + 위에 떠 있는 연결망
+  network() {
+    slab();
+    box(0.4, 0, 0.4, 8.6, 0.05, 8.6, M.path, 0.05);
+    cyl(4.5, 0, 4.6, 0.25, 0.35, 0.72, M.dark);
+    cyl(4.5, 0.72, 4.6, 1.45, 1.45, 0.1, M.wallTop, 48);
+    ball(4.5, 0.95, 4.6, 0.12, M.lamp);
+    const ring = 2.25;
+    const tones = [M.navy, M.mint, M.orange, M.navy, M.mint, M.navy];
+    tones.forEach((mat, i) => {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      person(4.5 + Math.cos(a) * ring, 4.6 + Math.sin(a) * ring, mat, { sit: true });
+    });
+    if (target === scene) net(4.5, 4.3, 4.6, 2.7, 1); // 도시에서는 광장 위에 더 크게 따로 띄운다
+    tree(8.2, 1.0, 0.5, 1.0); plant(0.9, 8.0, 1.0); plant(8.1, 8.1, 0.8); plant(1.0, 1.0, 0.9);
+    return [[4.5, 4.3, 4.6], [4.5, 1.6, 4.6]];
+  },
+
+  // 졸업 거리: 커서 나간 기업들의 높은 건물 (도시 장면 안에서만 쓴다)
+  towers() {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    box(0.4, 0, 0.4, 8.6, 0.05, 8.6, M.path, 0.05);
+    function tower(x0, z0, x1, z1, h, crown) {
+      box(x0, 0, z0, x1, h, z1, M.wall, 0.1);
+      for (let y = 0.7; y < h - 0.6; y += 0.9) {
+        const a = rand(), b = rand();
+        box(x0 + 0.22, y, z1, x1 - 0.22, y + 0.52, z1 + 0.05, (on ? a < 0.72 : a < 0.16) ? M.lit : M.glass, 0);
+        box(x1, y, z0 + 0.22, x1 + 0.05, y + 0.52, z1 - 0.22, (on ? b < 0.72 : b < 0.16) ? M.lit : M.glass, 0);
+      }
+      box(x0 - 0.06, h, z0 - 0.06, x1 + 0.06, h + 0.3, z1 + 0.06, crown ? M.orange : M.navy, 0.06);
+    }
+    tower(0.8, 0.8, 3.8, 3.8, 10.2, true);
+    tower(5.0, 0.8, 8.2, 3.4, 7.4, false);
+    tower(0.8, 5.0, 3.4, 8.2, 6.1, false);
+    tower(4.9, 4.9, 8.0, 8.0, 3.3, false);
+    box(5.1, 3.6, 5.1, 7.8, 3.68, 7.8, M.grass, 0.03);
+    ball(6.0, 4.1, 6.0, 0.45, M.leaf); ball(7.0, 4.0, 6.9, 0.38, M.leaf);
+    tree(4.4, 4.3, 0.42, 0.9); tree(8.4, 4.4, 0.4, 0.85);
+    person(4.3, 8.3, M.navy); person(4.7, 8.4, M.orange);
+    return [[2.3, 2, 4.0], [6.5, 2, 3.6]];
+  },
+
+  // 창업 도시: 네 구역 + 가운데 광장. 구역은 위 장면들을 줄여서 그대로 쓴다.
+  city() {
+    const road = clay(night ? 0x2b2f68 : 0xcfd2e8, 0.9);
+    const line = clay(night ? 0x6a70b8 : 0xffffff, 0.7);
+    box(0, -0.6, 0, 16, 0, 16, M.slab, 0.35);
+    box(0, 0, 7.25, 16, 0.03, 8.75, road, 0);
+    box(7.25, 0, 0, 8.75, 0.03, 16, road, 0);
+    for (let t = 0.6; t < 16; t += 1.1) {
+      if (t > 5.6 && t < 10.4) continue;
+      box(t, 0.03, 7.97, t + 0.55, 0.045, 8.03, line, 0);
+      box(7.97, 0.03, t, 8.03, 0.045, t + 0.55, line, 0);
+    }
+    cyl(8, 0, 8, 2.05, 2.05, 0.05, M.path, 64);
+    function car(x, z, rot, mat) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; target.add(g);
+      const prev = target; target = g;
+      box(-0.45, 0.08, -0.22, 0.45, 0.34, 0.22, mat, 0.1);
+      box(-0.22, 0.34, -0.19, 0.22, 0.55, 0.19, on ? M.lit : M.glass, 0.06);
+      for (const [wx, wz] of [[-0.27, -0.23], [0.27, -0.23], [-0.27, 0.23], [0.27, 0.23]]) {
+        const w = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16), M.dark));
+        w.position.set(wx, 0.1, wz); w.rotation.x = Math.PI / 2;
+      }
+      target = prev;
+    }
+    car(2.6, 7.65, 0, M.orange); car(13.2, 8.35, 0, M.navy); car(7.65, 3.0, Math.PI / 2, M.wallTop); car(8.35, 13.4, Math.PI / 2, M.mint);
+    for (const [x, z] of [[0.6, 6.9], [15.4, 9.1], [6.9, 15.4], [9.1, 0.6]]) tree(x, z, 0.38, 0.8);
+
+    const warm = [];
+    function place(fn, ox, oz, s) {
+      const g = new THREE.Group(); g.position.set(ox, 0, oz); g.scale.setScalar(s); scene.add(g);
+      target = g; const w = fn(); target = scene;
+      for (const [x, y, z] of w) warm.push([ox + x * s, y * s, oz + z * s]);
+    }
+    const S = 0.72;
+    place(SCENES.towers, 0.35, 0.35, S);       // 뒤: 졸업 거리
+    place(SCENES.residency, 9.2, 0.35, S);     // 오른쪽: 입주동
+    place(SCENES.education, 0.35, 9.2, S);     // 왼쪽: 교육관
+    place(SCENES.recruitment, 9.2, 9.2, S);    // 앞: 발표 무대
+    place(SCENES.network, 6.11, 6.11, 0.42);   // 가운데: 네트워크 광장
+    net(8, 3.3, 8, 1.75, 0.75);
+    return warm;
+  },
+};
+
+// 도시 장면에서 건물 이름표를 붙일 위치 (화면 비율 %로 내보냄)
+const ANCHORS = {
+  towers: [2.0, 7.4, 2.0],
+  residency: [12.4, 3.4, 2.8],
+  education: [3.6, 1.6, 12.4],
+  recruitment: [12.1, 1.9, 10.0],
+  network: [8.0, 3.3, 8.0],
+};
+
+const SIZE = isCity ? 16 : 9, TOP = isCity ? 7.9 : 5.7;
+const warm = (SCENES[kind] || SCENES.residency)();
+
+// ---------- 빛 ----------
+scene.add(new THREE.HemisphereLight(night ? 0x6a72d0 : 0xffffff, night ? 0x10123a : 0xb9bee6, night ? 0.55 : 0.72));
+const sun = new THREE.DirectionalLight(night ? 0x9aa4ff : 0xfff4e8, night ? 0.7 : 3.1);
+sun.position.set(-4, 14, 9);
+sun.position.add(new THREE.Vector3(SIZE / 2 - 4.5, 0, SIZE / 2 - 4.5));
+sun.target.position.set(SIZE / 2, 0, SIZE / 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isCity ? 4096 : 2048, isCity ? 4096 : 2048);
+Object.assign(sun.shadow.camera, { left: -SIZE, right: SIZE, top: SIZE, bottom: -SIZE, near: 1, far: 60 });
+sun.shadow.radius = 7; sun.shadow.blurSamples = 20; sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+if (night) for (const p of warm) { const l = new THREE.PointLight(0xff9a4a, 5, 6, 1.7); l.position.set(...p); scene.add(l); }
+
+// 받침 아래 둥근 그림자 (화면 밖으로 잘리지 않게 그림자판 대신 흐린 원)
+{
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"); const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, `rgba(20,22,80,${night ? 0.55 : 0.3})`); grd.addColorStop(0.55, `rgba(20,22,80,${night ? 0.3 : 0.14})`); grd.addColorStop(1, "rgba(20,22,80,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.39, SIZE * 1.39), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.set(SIZE / 2 + 0.4, -0.62, SIZE / 2 + 0.4); scene.add(blob);
+}
+
+// ---------- 카메라: 모든 장면이 같은 틀 (같은 크기로 보이게) ----------
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+const dir = new THREE.Vector3(1, 0.8165, 1).normalize();
+const center = new THREE.Vector3(SIZE / 2, TOP / 3, SIZE / 2);
+camera.position.copy(center).addScaledVector(dir, 30);
+camera.lookAt(center);
+camera.updateMatrixWorld();
+const corners = [];
+for (const x of [0, SIZE]) for (const y of [-0.6, TOP]) for (const z of [0, SIZE]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
+const xs = corners.map((v) => v.x), ys = corners.map((v) => v.y);
+const half = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * W / H) / 2 * 1.05;
+const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+Object.assign(camera, { left: cx - half, right: cx + half, top: cy + half * H / W, bottom: cy - half * H / W });
+camera.updateProjectionMatrix();
+
+renderer.render(scene, camera);
+renderer.render(scene, camera);
+document.getElementById("status").textContent = `완료 (${kind} · ${mode})`;
+window.__hotspots = isCity ? Object.fromEntries(Object.entries(ANCHORS).map(([k, p]) => { const v = new THREE.Vector3(...p).project(camera); return [k, [Math.round((v.x + 1) * 500) / 10, Math.round((1 - v.y) * 500) / 10]]; })) : null;
+window.__done = true;
+window.__save = async () => {
+  const r = await fetch("/api/art3d", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `${kind}-${mode}`, dataUrl: renderer.domElement.toDataURL("image/png") }) });
+  return r.json();
+};
+</script>
+</body>
+</html>

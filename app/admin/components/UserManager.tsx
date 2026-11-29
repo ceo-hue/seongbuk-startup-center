@@ -8,6 +8,7 @@ interface User {
   name: string;
   role: string;
   isVerified: boolean;
+  emailVerifiedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,16 +71,25 @@ export function UserManager() {
     }
   };
 
-  const handleVerifyToggle = async (userId: number, currentVerified: boolean) => {
+  // 메일을 받지 못하는 회원을 위해 관리자가 이메일 인증을 대신 처리
+  const handleEmailVerify = async (user: User) => {
+    if (!confirm(`${user.name}님(${user.email})의 이메일 인증을 관리자가 대신 처리할까요?
+본인 확인을 한 경우에만 처리해 주세요.`)) return;
     try {
-      await fetch(`/api/users/${userId}`, {
+      const res = await fetch(`/api/users/${user.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isVerified: !currentVerified }),
+        body: JSON.stringify({ emailVerified: true }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "처리하지 못했어요.");
+        return;
+      }
       fetchUsers();
     } catch (error) {
       console.error("Failed to update user", error);
+      alert("처리하지 못했어요. 인터넷 연결을 확인해 주세요.");
     }
   };
 
@@ -145,9 +155,9 @@ export function UserManager() {
                 <div className="mb-2 flex items-center gap-3">
                   <h3 className="font-semibold text-ink">{user.name}</h3>
                   <span className="text-sm text-muted">{user.email}</span>
-                  {!user.isVerified && (
+                  {!user.emailVerifiedAt && (
                     <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs text-warn">
-                      미승인
+                      메일 미인증
                     </span>
                   )}
                 </div>
@@ -204,16 +214,14 @@ export function UserManager() {
 
               {/* Action Buttons */}
               <div className="flex gap-2">
-                <button
-                  onClick={() => handleVerifyToggle(user.id, user.isVerified)}
-                  className={`rounded-lg px-3 py-1 text-sm transition-colors ${
-                    user.isVerified
-                      ? "bg-warn-bg text-warn hover:bg-warn-bg"
-                      : "bg-ok-bg text-ok hover:bg-ok-bg"
-                  }`}
-                >
-                  {user.isVerified ? "승인 취소" : "승인"}
-                </button>
+                {!user.emailVerifiedAt && (
+                  <button
+                    onClick={() => handleEmailVerify(user)}
+                    className="rounded-lg bg-ok-bg px-3 py-1 text-sm text-ok transition-colors hover:bg-ok-bg"
+                  >
+                    메일 인증 처리
+                  </button>
+                )}
                 <button
                   onClick={() => startEdit(user)}
                   className="rounded-lg bg-accent-tint px-3 py-1 text-sm text-accent hover:bg-accent-tint"

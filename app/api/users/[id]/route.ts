@@ -25,7 +25,7 @@ export const PATCH = withErrorHandler(async (
     return ApiError.validation('올바른 ID 형식이 아닙니다');
   }
 
-  const { role, isVerified } = await request.json();
+  const { role, isVerified, emailVerified } = await request.json();
 
   // Validate role if provided
   const validRoles = ["USER", "RESIDENT_COMPANY", "GRADUATED_COMPANY", "ADMIN"];
@@ -46,6 +46,11 @@ export const PATCH = withErrorHandler(async (
   const updateData: any = {};
   if (role !== undefined) updateData.role = role;
   if (isVerified !== undefined) updateData.isVerified = isVerified;
+  // 관리자가 이메일 인증을 대신 처리 (메일을 못 받는 회원용)
+  if (emailVerified === true) {
+    updateData.emailVerifiedAt = new Date();
+    updateData.emailVerifyToken = null;
+  }
 
   const user = await prisma.user.update({
     where: { id },
@@ -56,6 +61,7 @@ export const PATCH = withErrorHandler(async (
       name: true,
       role: true,
       isVerified: true,
+      emailVerifiedAt: true,
       createdAt: true,
       updatedAt: true,
     },

@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AuthShell } from "@/app/components/site/AuthShell";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  // 가입 완료 후: 인증 메일을 보낸 주소와 발송 여부 (개발 환경에서는 메일 대신 링크)
+  const [done, setDone] = useState<{ email: string; required: boolean; sent: boolean; devLink?: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const set = (k: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, [k]: e.target.value });
@@ -39,8 +38,7 @@ export default function RegisterPage() {
         setError(data.error || "회원가입하지 못했어요.");
         return;
       }
-      setSuccess(true);
-      setTimeout(() => router.push("/login"), 2500);
+      setDone({ email: data.user?.email ?? formData.email, required: Boolean(data.verificationRequired), sent: Boolean(data.verificationSent), devLink: data.devLink });
     } catch {
       setError("회원가입 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -52,17 +50,36 @@ export default function RegisterPage() {
     <AuthShell
       kicker="회원 서비스"
       title="회원가입"
-      lede="회원가입 후 관리자 승인이 필요해요. 입주·졸업기업 회원 등급은 관리자가 확인한 뒤 정해 드려요."
-      points={["이름 · 이메일 · 비밀번호만 입력", "가입 후 관리자 승인", "입주·졸업기업은 정회원 등급으로 변경"]}
+      lede="가입하면 바로 일반 회원으로 프로그램을 신청할 수 있어요. 센터 입주기업·졸업기업이라면 가입 후 마이페이지에서 기업 회원으로 신청해 주세요."
+      points={["이름 · 이메일 · 비밀번호만 입력", "가입 즉시 프로그램 신청 가능", "입주·졸업기업은 마이페이지 → 기업 회원 신청"]}
     >
-      {success ? (
+      {done && !done.required ? (
         <div className="sb-form" role="status">
           <p className="sb-alert is-ok">
-            <b>가입 신청이 끝났어요.</b>
+            <b>회원가입이 끝났어요.</b>
             <br />
-            관리자 승인이 필요해요. 잠시 뒤 로그인 화면으로 이동해요.
+            로그인하면 바로 프로그램을 신청할 수 있어요. 입주·졸업기업이라면 로그인 후 마이페이지에서 기업 회원으로 신청해 주세요.
           </p>
-          <Link className="sb-btn is-primary is-block" href="/login">
+          <Link className="sb-btn is-primary is-block" href={`/login?email=${encodeURIComponent(done.email)}`}>
+            로그인하러 가기
+          </Link>
+        </div>
+      ) : done ? (
+        <div className="sb-form" role="status">
+          <p className="sb-alert is-ok">
+            <b>회원가입이 끝났어요. 마지막으로 이메일 인증을 해 주세요.</b>
+            <br />
+            <b>{done.email}</b>(으)로 인증 메일을 보냈어요. 메일의 <b>"이메일 인증하기"</b> 버튼을 누르면 바로 로그인할 수 있어요.
+          </p>
+          <p className="sb-help">
+            메일이 보이지 않으면 스팸함을 확인해 주세요. 링크는 24시간 동안 유효하고, 로그인 화면에서 인증 메일을 다시 받을 수 있어요.
+          </p>
+          {done.devLink && (
+            <p className="sb-alert is-warn">
+              개발 환경이라 메일 대신 링크를 보여 드려요: <a href={done.devLink} style={{ textDecoration: "underline" }}>인증 링크 열기</a>
+            </p>
+          )}
+          <Link className="sb-btn is-primary is-block" href={`/login?email=${encodeURIComponent(done.email)}`}>
             로그인 화면으로
           </Link>
         </div>

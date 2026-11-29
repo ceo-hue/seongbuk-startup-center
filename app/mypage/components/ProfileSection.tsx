@@ -63,18 +63,6 @@ export function ProfileSection({ user }: ProfileSectionProps) {
         <h3 className="mb-4 text-lg font-semibold text-ink">계정 상태</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-lg bg-surface p-4">
-            <span className="text-muted">승인 상태</span>
-            <span
-              className={`rounded-full px-3 py-1 text-sm font-medium ${
-                user.isVerified
-                  ? "bg-ok-bg text-ok"
-                  : "bg-warn-bg text-warn"
-              }`}
-            >
-              {user.isVerified ? "승인됨" : "승인 대기"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-surface p-4">
             <span className="text-muted">가입일</span>
             <span className="font-medium text-ink">
               {new Date(user.createdAt).toLocaleDateString("ko-KR", {
@@ -105,29 +93,10 @@ export function ProfileSection({ user }: ProfileSectionProps) {
         </div>
       </div>
 
-      {!user.isVerified && (
-        <div className="rounded-lg border border-warn bg-warn-bg p-4">
-          <div className="flex items-start gap-3">
-            <svg
-              className="mt-0.5 h-5 w-5 flex-shrink-0 text-warn"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-            <div>
-              <h4 className="font-medium text-warn">승인 대기 중</h4>
-              <p className="mt-1 text-sm text-warn">
-                관리자의 승인 후 모든 서비스를 이용하실 수 있습니다.
-              </p>
-            </div>
-          </div>
+      {user.role === "USER" && (
+        <div className="rounded-lg border border-line bg-accent-tint p-4 text-sm text-ink">
+          센터에 입주했거나 졸업한 기업이라면 <b>기업 회원 신청</b> 탭에서 입주기업·졸업기업 회원으로 신청할 수 있어요.
+          승인되면 입주기업 캘린더와 회원 전용 소식을 볼 수 있어요.
         </div>
       )}
     </div>

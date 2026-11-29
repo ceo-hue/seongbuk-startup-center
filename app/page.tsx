@@ -1,13 +1,12 @@
-// 홈 — 빛줄기 배너(NoraVale·로고 색) + Plumbline "오늘" 보드 (docs/rebuild/01·02 기획)
-import React from "react";
+// 홈 — 창업 도시 첫 화면, 오늘의 센터 소식, 센터의 하루(활동 사진)
 import Link from "next/link";
 import { Cover } from "@/app/components/site/Art";
 import { GeometryArt } from "@/app/components/site/GeometryArt";
 import { noticeDate, todayKo, yearsSince } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
 import { CountUp } from "@/app/components/fx/CountUp";
-import { HeroPhoto } from "@/app/components/site/HeroPhoto";
-import { Stagger } from "@/app/components/fx/Stagger";
+import { HeroAlbum } from "@/app/components/site/HeroAlbum";
+import { CityMap } from "@/app/components/site/CityMap";
 import {
   RECRUIT_CATEGORIES,
   excerpt,
@@ -48,34 +47,24 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* 첫 화면 — 얼음빛 바탕 + 중장년 창업가 사진을 그라데이션으로 녹임 + 아주 굵은 검정 제목 */}
-      <section className="sb-hero is-ice has-photo" aria-labelledby="home-title">
-        <HeroPhoto />
-        <nav className="sb-rail" aria-label="센터의 네 가지 지원">
-          {["교육", "멘토링", "네트워크", "투자 연계"].map((t) => (
-            <React.Fragment key={t}>
-              <span aria-hidden="true">+</span>
-              <span aria-hidden="true">+</span>
-              <b>{t}</b>
-            </React.Fragment>
-          ))}
-          <span aria-hidden="true">+</span>
-          <span aria-hidden="true">+</span>
-        </nav>
-        <div className="sb-hero-inner">
-          <h1 id="home-title">
-            <Stagger text={"다시, 도전하는\n중장년 기술창업"} step={0.035} />
-          </h1>
-          <p className="sb-hero-sub">{CENTER.tagline}</p>
-          <p className="sb-lede">교육·멘토링·네트워크·투자 연계로 중장년이 다시 도전하고 성장하도록 돕습니다.</p>
-          <div className="sb-hero-actions">
-            <Link className="is-solid" href="/programs">
-              지원 프로그램 보기 <span aria-hidden="true">→</span>
-            </Link>
-            <Link className="is-glass" href="/about">
-              센터 소개
-            </Link>
+      {/* 첫 화면: 왼쪽 글(제목·소개·버튼), 오른쪽 창업 도시. 글의 왼쪽 선은 아래 섹션 제목과 같다. */}
+      <section className="sb-hero is-ice sb-hero-city" aria-labelledby="home-title">
+        <div className="sb-hero-inner sb-city-hero">
+          <div className="sb-city-copy">
+            <h1 id="home-title">
+              다시, 도전하는 <span>중장년 기술창업</span>
+            </h1>
+            <p className="sb-lede">
+              교육·멘토링·네트워크·투자 연계로 <span>중장년이 다시 도전하고 성장하도록 돕습니다.</span>
+            </p>
+            <div className="sb-hero-actions">
+              <Link className="is-solid" href="/programs">
+                지원 프로그램 보기 <span aria-hidden="true">→</span>
+              </Link>
+              <Link className="is-glass" href="/about">센터 소개</Link>
+            </div>
           </div>
+          <CityMap />
         </div>
       </section>
 
@@ -161,6 +150,15 @@ export default async function HomePage() {
             센터 소개 보기
           </Link>
         </section>
+      </section>
+
+      {/* 센터의 하루: 실제 활동 사진 (예전 첫 화면 앨범) */}
+      <section className="sb-sec sb-day-sec" aria-labelledby="home-day">
+        <div className="sb-sechead">
+          <h2 id="home-day">센터의 하루</h2>
+        </div>
+        <p className="sb-sub">교육, 멘토링, 입주 공간, 시제품 제작, 발표까지. 센터에서 실제로 일어나는 장면입니다.</p>
+        <HeroAlbum />
       </section>
 
       {/* 지원 프로그램 */}

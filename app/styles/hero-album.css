@@ -1,0 +1,84 @@
+/* 센터의 하루 — 활동 사진 앨범 (홈 "센터의 하루" 섹션) */
+.sb-album {
+  --album-width: clamp(212px, 23vw, 338px);
+  --album-height: clamp(218px, 22.2vw, 330px);
+  --album-gap: clamp(10px, 1vw, 16px);
+  --album-radius: calc((var(--album-width) + var(--album-gap)) * var(--album-radius-factor));
+  max-width: 1450px;
+  margin: clamp(1.1rem, 2.7vw, 2.1rem) auto 0;
+  padding-inline: clamp(17px, 2.6vw, 40px);
+}
+
+.sb-album-strip {
+  position: relative;
+  height: calc(var(--album-height) + 24px);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+
+.sb-album-lens {
+  position: absolute;
+  inset: 0;
+  perspective: clamp(550px, 76vw, 1000px);
+}
+
+.sb-album-rotor {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(-1 * var(--album-radius)))
+    rotateY(var(--album-turn, var(--album-initial-turn)));
+}
+
+.sb-album-photo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--album-width);
+  height: var(--album-height);
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid var(--glass-solid);
+  border-radius: 13px;
+  color: #fff;
+  background: var(--hero-b);
+  backface-visibility: hidden;
+  transform: translate(-50%, -50%) rotateY(var(--album-angle)) translateZ(var(--album-radius));
+  transition: border-color .18s;
+}
+
+.sb-album-photo[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 5px 17px color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+.sb-album-photo[data-behind] { visibility: hidden; }
+.sb-album-photo:focus-visible { outline-offset: -5px; border-color: var(--accent); }
+
+.sb-album-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sb-album-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.2rem .8rem .55rem;
+  background: linear-gradient(180deg, transparent, rgba(12, 15, 26, .85));
+  color: #fff;
+  text-align: start;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+@media (max-width: 820px) {
+  .sb-album {
+    --album-width: min(73vw, 375px);
+    --album-height: clamp(220px, 65vw, 345px);
+    padding-inline: 0;
+  }
+}
+

@@ -14,6 +14,9 @@ interface Company {
   website: string | null;
   logo: string | null;
   images: string[] | null;
+  kind?: "RESIDENT" | "GRADUATED";
+  published?: boolean;
+  members?: { id: number; name: string; email: string; role: string }[];
   createdAt: string;
   updatedAt: string;
 }
@@ -33,6 +36,8 @@ export function CompanyManager() {
     website: "",
     logo: "",
     images: [] as string[],
+    kind: "RESIDENT" as "RESIDENT" | "GRADUATED",
+    published: true,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -105,18 +110,21 @@ export function CompanyManager() {
     };
 
     try {
-      if (editingId) {
-        await fetch(`/api/companies/${editingId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-      } else {
-        await fetch("/api/companies", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
+      const res = editingId
+        ? await fetch(`/api/companies/${editingId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          })
+        : await fetch("/api/companies", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "저장하지 못했어요. 입력 내용을 확인해 주세요.");
+        return;
       }
 
       setFormData({
@@ -129,6 +137,8 @@ export function CompanyManager() {
         website: "",
         logo: "",
         images: [],
+        kind: "RESIDENT",
+        published: true,
       });
       setIsAdding(false);
       setEditingId(null);
@@ -136,6 +146,21 @@ export function CompanyManager() {
     } catch (error) {
       console.error("Failed to save", error);
     }
+  };
+
+  const togglePublished = async (company: Company) => {
+    const next = company.published === false;
+    if (!confirm(next ? `"${company.name}" 카드를 공개 화면에 보이게 할까요?` : `"${company.name}" 카드를 공개 화면에서 숨길까요?`)) return;
+    const res = await fetch(`/api/companies/${company.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published: next }),
+    });
+    if (!res.ok) {
+      alert("바꾸지 못했어요.");
+      return;
+    }
+    fetchCompanies();
   };
 
   const handleDelete = async (id: number) => {
@@ -161,6 +186,8 @@ export function CompanyManager() {
       website: company.website || "",
       logo: company.logo || "",
       images: company.images || [],
+      kind: company.kind || "RESIDENT",
+      published: company.published ?? true,
     });
     setIsAdding(true);
   };
@@ -178,6 +205,8 @@ export function CompanyManager() {
       website: "",
       logo: "",
       images: [],
+      kind: "RESIDENT",
+      published: true,
     });
   };
 
@@ -212,6 +241,33 @@ export function CompanyManager() {
                 placeholder="기업명"
                 required
               />
+            </div>
+
+            <div>
+              <label htmlFor="company-kind" className="mb-2 block text-sm font-medium text-ink">
+                구분
+              </label>
+              <select
+                id="company-kind"
+                value={formData.kind}
+                onChange={(e) => setFormData({ ...formData, kind: e.target.value as "RESIDENT" | "GRADUATED" })}
+                className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="RESIDENT">입주기업</option>
+                <option value="GRADUATED">졸업기업</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="flex items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={formData.published}
+                  onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                />
+                공개 화면(입주·졸업기업 목록)에 보이기
+              </label>
+              <p className="mt-1 text-xs text-muted">기업 회원 승인으로 새로 만든 카드는 비공개로 시작해요. 소개가 채워지면 체크해서 공개하세요.</p>
             </div>
 
             <div>
@@ -440,8 +496,28 @@ export function CompanyManager() {
               <div>
                 <h3 className="font-semibold text-ink">{company.name}</h3>
                 <span className="text-xs text-accent">{company.tag}</span>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs text-accent">
+                    {company.kind === "GRADUATED" ? "졸업기업" : "입주기업"}
+                  </span>
+                  {company.published === false && (
+                    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs text-warn">비공개</span>
+                  )}
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => togglePublished(company)}
+                className="rounded-lg border border-line px-3 py-1 text-xs text-ink hover:bg-ink-tint"
+              >
+                {company.published === false ? "공개하기" : "숨기기"}
+              </button>
             </div>
+            {company.members && company.members.length > 0 && (
+              <p className="mb-2 text-xs text-muted">
+                연결된 기업 회원: {company.members.map((m) => m.name).join(", ")}
+              </p>
+            )}
             <p className="mb-2 text-sm text-ink">{company.desc}</p>
             {company.year && (
               <p className="mb-2 text-xs text-muted">{company.year}</p>

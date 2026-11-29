@@ -13,18 +13,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { logInfo, logWarning } from "@/lib/core/error/error-logger";
+import { prisma } from "@/lib/prisma";
 import { MAX_UPLOAD_BYTES, UPLOAD_BUCKET, UPLOAD_FOLDERS, UPLOAD_TYPES, extOf, isImageExt, storageAdmin } from "@/lib/storage";
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  // 관리자만 (lib/guards.ts)
-  const denied = await requireAdmin(request);
-  if (denied) return denied;
-  const user = currentUser(request);
-
   const body = await request.json().catch(() => ({}));
   const type = String(body.type ?? "");
   const fileName = String(body.fileName ?? "").slice(0, 200);
   const size = Number(body.size ?? 0);
+
+  // 관리자는 모두, 기업 회원은 "우리 기업" 카드의 이미지(로고·사진)만 올릴 수 있다
+  const denied = await requireAdmin(request);
+  if (denied) {
+    const session = currentUser(request);
+    const me = session
+      ? await prisma.user.findUnique({ where: { id: session.userId }, select: { role: true, companyId: true } })
+      : null;
+    const isCompanyMember = !!me?.companyId && (me.role === "RESIDENT_COMPANY" || me.role === "GRADUATED_COMPANY");
+    if (!isCompanyMember || type !== "companies" || !isImageExt(extOf(fileName))) return denied;
+  }
+  const user = currentUser(request);
 
   if (!(UPLOAD_FOLDERS as readonly string[]).includes(type)) {
     return NextResponse.json({ error: "올바른 업로드 종류가 아닙니다." }, { status: 400 });

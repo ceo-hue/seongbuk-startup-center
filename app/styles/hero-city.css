@@ -1,0 +1,113 @@
+/*
+ * 홈 첫 화면 — 왼쪽 글(제목·소개·버튼) + 오른쪽 창업 도시.
+ * 글은 사이트 공통 틀(.sb-hero-inner: 최대 폭 --maxw, 좌우 여백 --gl/--gr)의 왼쪽 선에 맞춰,
+ * 아래 "오늘의 센터" 같은 섹션 제목과 같은 선에서 시작한다.
+ * 도시 그림 원본: art3d/render.html (kind=city)
+ */
+.sb-hero.is-ice.sb-hero-city {
+  padding: calc(var(--content-top) + clamp(.25rem, 1vw, .75rem)) 0 clamp(1.25rem, 3.5vw, 2.75rem);
+  background:
+    radial-gradient(circle, var(--dot) .7px, transparent 1px) 0 0 / 11px 11px,
+    radial-gradient(ellipse 60% 70% at 72% 45%, var(--glass-solid), transparent 80%),
+    radial-gradient(ellipse 77% 61% at 84% 76%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 83%),
+    linear-gradient(150deg, var(--hero-a) 15%, color-mix(in srgb, var(--hero-a) 66%, var(--hero-b)) 53%, var(--hero-b));
+}
+
+.sb-city-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(12px, 2.5vw, 40px);
+  align-items: center;
+}
+
+/* ---------- 왼쪽 글 ---------- */
+.sb-city-copy { padding-bottom: clamp(0px, 3vw, 44px); } /* 그림의 무게중심보다 살짝 위에 */
+.sb-hero.is-ice .sb-city-copy h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4.3vw, 3.9rem);
+  line-height: 1.08;
+  letter-spacing: -.05em;
+}
+.sb-city-copy h1 > span { display: block; }
+/* 다른 페이지 제목(.sb-pagehead h1)과 같은 색 줄 */
+.sb-city-copy h1::after {
+  content: ""; display: block; width: 88px; height: 6px; border-radius: 3px; margin-top: 20px;
+  background: linear-gradient(90deg, var(--holo-1), var(--holo-2), var(--holo-3), var(--holo-4));
+  transform-origin: left; animation: sb-bar .8s .15s cubic-bezier(.2, .7, .2, 1) both;
+}
+.sb-hero.is-ice .sb-city-copy .sb-lede { margin-top: 18px; font-size: 1.05rem; line-height: 1.65; max-width: 25em; }
+.sb-city-copy .sb-lede > span { display: block; }
+.sb-city-copy .sb-hero-actions { margin-top: 28px; }
+
+/* ---------- 오른쪽 창업 도시 ---------- */
+.sb-city { position: relative; margin: 0 calc(-1 * clamp(0px, 1.5vw, 20px)) 0 0; }
+.sb-city > img { display: block; width: 100%; height: auto; max-width: none; }
+.sb-city > img + img { position: absolute; inset: 0; }
+.sb-city-lit { transition: clip-path .45s cubic-bezier(.3, .1, .2, 1); pointer-events: none; }
+.sb-city > .sb-city-night { display: none; }
+.sb-city figcaption { text-align: center; font-size: .82rem; margin-top: -.6rem; }
+
+:root[data-theme="dark"] .sb-city :is(.sb-city-day, .sb-city-lit) { display: none; }
+:root[data-theme="dark"] .sb-city > .sb-city-night { display: block; position: static; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .sb-city :is(.sb-city-day, .sb-city-lit) { display: none; }
+  :root[data-theme="system"] .sb-city > .sb-city-night { display: block; position: static; }
+}
+
+/* 건물 이름표 */
+.sb-city-spots { position: absolute; inset: 0; }
+.sb-city-spot {
+  position: absolute; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  color: var(--ink);
+}
+.sb-city-spot > span {
+  order: -1; display: grid; justify-items: center; line-height: 1.25; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--glass); border: 1px solid rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(28, 31, 112, .14);
+  transition: background-color .2s, color .2s, transform .2s;
+}
+:root[data-theme="dark"] .sb-city-spot > span { border-color: rgba(255, 255, 255, .14); }
+.sb-city-spot b { font-size: .84rem; font-weight: 800; }
+.sb-city-spot small { font-size: .7rem; color: var(--muted); max-height: 0; overflow: hidden; transition: max-height .25s; }
+.sb-city-spot > i {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--pop);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pop) 28%, transparent);
+}
+.sb-city-spot.is-on > span, .sb-city-spot:focus-visible > span { background: var(--ink); color: var(--bg); transform: translateY(-3px); }
+.sb-city-spot.is-on small, .sb-city-spot:focus-visible small { max-height: 2em; color: inherit; opacity: .75; }
+.sb-city-spot:focus-visible { outline: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .sb-city-spot > i { animation: sb-city-pulse 2.4s ease-out infinite; }
+}
+@keyframes sb-city-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pop) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+/* 센터의 하루 (활동 사진 앨범) — 섹션 폭 안에 */
+.sb-day-sec .sb-album { margin-top: 10px; padding-inline: 0; }
+
+/* ---------- 태블릿: 위아래로 ---------- */
+@media (max-width: 1023px) {
+  .sb-city-hero { grid-template-columns: 1fr; gap: 4px; }
+  .sb-city-copy { padding-bottom: 0; }
+  .sb-city { width: 100%; max-width: 720px; margin: 0 auto; }
+}
+
+/* ---------- 휴대폰 ---------- */
+@media (max-width: 560px) {
+  .sb-hero.is-ice .sb-city-copy h1 { font-size: clamp(2rem, 9.4vw, 2.5rem); }
+  .sb-city-copy h1::after { width: 64px; height: 5px; margin-top: 14px; }
+  .sb-hero.is-ice .sb-city-copy .sb-lede { font-size: .98rem; margin-top: 14px; }
+  .sb-city-copy .sb-lede > span { display: inline; }
+  .sb-city-copy .sb-hero-actions { margin-top: 20px; flex-wrap: nowrap; }
+  .sb-city-copy .sb-hero-actions a { flex: 1 1 auto; justify-content: center; padding: 0 14px; min-height: 48px; font-size: .94rem; white-space: nowrap; }
+  .sb-city-copy .sb-hero-actions a > span { display: none; }
+  .sb-city { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); max-width: none; width: auto; }
+  .sb-city-spot > span { padding: 3px 8px; }
+  .sb-city-spot b { font-size: .7rem; }
+  .sb-city-spot > i { width: 8px; height: 8px; }
+}

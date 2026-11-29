@@ -13,6 +13,7 @@ interface Notice {
   date: string;
   images?: string[];
   files?: string[];
+  visibility?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -30,6 +31,7 @@ export function NoticeManager() {
     date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
     images: [] as string[],
     files: [] as string[],
+    visibility: "PUBLIC",
   });
   const [uploading, setUploading] = useState(false);
 
@@ -115,6 +117,7 @@ export function NoticeManager() {
         date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
         images: [],
         files: [],
+        visibility: "PUBLIC",
       });
       setIsAdding(false);
       setEditingId(null);
@@ -145,6 +148,7 @@ export function NoticeManager() {
       date: notice.date,
       images: notice.images || [],
       files: notice.files || [],
+      visibility: notice.visibility || "PUBLIC",
     });
     setIsAdding(true);
   };
@@ -160,6 +164,7 @@ export function NoticeManager() {
       date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
       images: [],
       files: [],
+        visibility: "PUBLIC",
     });
   };
 
@@ -217,6 +222,29 @@ export function NoticeManager() {
                 <option value="교육안내">교육안내</option>
                 <option value="공지">공지</option>
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="notice-visibility" className="mb-2 block text-sm font-medium text-ink">
+                공개 범위
+              </label>
+              <select
+                id="notice-visibility"
+                value={formData.visibility}
+                onChange={(e) => setFormData({ ...formData, visibility: e.target.value })}
+                className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="PUBLIC">전체 공개</option>
+                <option value="MEMBER_ONLY">회원 전용 (입주·졸업기업만)</option>
+                <option value="ADMIN_ONLY">관리자만 (임시 저장용)</option>
+              </select>
+              <p className="mt-1 text-xs text-muted">
+                {formData.visibility === "MEMBER_ONLY"
+                  ? "입주·졸업기업 회원만 볼 수 있어요. 다른 방문자에게는 목록과 내용이 보이지 않아요."
+                  : formData.visibility === "ADMIN_ONLY"
+                  ? "관리자만 볼 수 있어요. 공개 전에 미리 써 둘 때 쓰세요."
+                  : "누구나 볼 수 있어요."}
+              </p>
             </div>
 
             <div>
@@ -423,6 +451,8 @@ export function NoticeManager() {
                   </span>
                   <span className="text-xs text-muted">{notice.date}</span>
                   <span className="text-xs text-muted">조회 {notice.views}</span>
+                  {notice.visibility === "MEMBER_ONLY" && <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs text-warn">회원 전용</span>}
+                  {notice.visibility === "ADMIN_ONLY" && <span className="rounded-full bg-ink-tint px-2 py-0.5 text-xs text-muted">관리자만</span>}
                 </div>
                 <h3 className="mb-1 font-semibold text-ink">{notice.title}</h3>
                 <p className="mb-2 line-clamp-2 text-sm text-ink">

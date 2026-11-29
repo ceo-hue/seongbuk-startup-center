@@ -9,6 +9,7 @@ import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { ApiError } from "@/lib/core/communication/api-error";
 import { logInfo } from "@/lib/core/error/error-logger";
 import { logDataUpdate, logDataDelete } from "@/lib/core/audit/audit-logger";
+import { ADMIN_EDITABLE, cleanCompanyInput } from "@/lib/company";
 import { getUserFromRequest } from "@/lib/auth";
 
 // GET: 특정 입주기업 조회
@@ -27,7 +28,8 @@ export const GET = withErrorHandler(async (
     where: { id },
   });
 
-  if (!company) {
+  // 비공개 카드는 관리자만 볼 수 있다
+  if (!company || (!company.published && (await requireAdmin(request)) !== null)) {
     return NextResponse.json(
       { error: "기업을 찾을 수 없습니다." },
       { status: 404 }
@@ -65,16 +67,8 @@ export const PATCH = withErrorHandler(async (
 
   const body = await request.json();
 
-  // JSON 필드 처리
-  const updateData: any = { ...body };
-  if (body.achievements && Array.isArray(body.achievements)) {
-    updateData.achievements = JSON.stringify(body.achievements);
-  }
-  if (body.images !== undefined) {
-    updateData.images = Array.isArray(body.images) && body.images.length > 0
-      ? JSON.stringify(body.images)
-      : null;
-  }
+  // 허용한 칸만 정리해서 반영 (lib/company.ts)
+  const updateData = cleanCompanyInput(body, ADMIN_EDITABLE);
 
   const company = await prisma.company.update({
     where: { id },

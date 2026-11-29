@@ -55,6 +55,29 @@ export function SiteChrome() {
     setPanel("none");
   }, [pathname]);
 
+  // 처음 열 때 한 번 서버에서 최신 회원 정보로 새로고침 (관리자가 등급을 바꿨으면 바로 반영)
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          setUser(null);
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.user) {
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("user", JSON.stringify(data.user));
+          setUser(readUser());
+          window.dispatchEvent(new Event("sb:user-refreshed"));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     const onStorage = () => setUser(readUser());
     window.addEventListener("storage", onStorage);

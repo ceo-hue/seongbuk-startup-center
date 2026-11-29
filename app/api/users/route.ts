@@ -20,6 +20,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
       name: true,
       role: true,
       isVerified: true,
+      emailVerifiedAt: true,
       createdAt: true,
       updatedAt: true,
     },

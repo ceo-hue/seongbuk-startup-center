@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/app/components/site/AuthShell";
@@ -18,10 +18,22 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // 이메일 인증이 안 된 계정: 인증 메일 다시 받기
+  const [unverified, setUnverified] = useState<string | null>(null);
+  const [resend, setResend] = useState<{ tone: "is-ok" | "is-danger"; text: string } | null>(null);
+  const [resending, setResending] = useState(false);
+
+  // 인증 완료 화면에서 넘어오면 이메일을 미리 채운다
+  useEffect(() => {
+    const email = new URLSearchParams(window.location.search).get("email");
+    if (email) setFormData((f) => ({ ...f, email }));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setUnverified(null);
+    setResend(null);
     setIsLoading(true);
 
     try {
@@ -33,6 +45,7 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.code === "EMAIL_NOT_VERIFIED") setUnverified(data.email || formData.email);
         setError(data.error || "로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.");
         return;
       }
@@ -48,6 +61,25 @@ export default function LoginPage() {
       setError("로그인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const resendMail = async () => {
+    if (!unverified) return;
+    setResending(true);
+    setResend(null);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: unverified }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setResend(res.ok ? { tone: "is-ok", text: data.message } : { tone: "is-danger", text: data.error || "메일을 보내지 못했어요." });
+    } catch {
+      setResend({ tone: "is-danger", text: "메일을 보내지 못했어요. 인터넷 연결을 확인해 주세요." });
+    } finally {
+      setResending(false);
     }
   };
 
@@ -88,9 +120,28 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <p className="sb-alert is-danger" role="alert">
+          <p className={`sb-alert ${unverified ? "is-warn" : "is-danger"}`} role="alert">
             {error}
           </p>
+        )}
+
+        {unverified && (
+          <div className="sb-panel" style={{ gap: 10 }}>
+            <p style={{ fontSize: ".95rem" }}>
+              메일을 받지 못했거나 링크가 만료됐다면 인증 메일을 다시 보내 드릴게요.
+              <br />
+              <span className="sb-muted">받는 주소: {unverified}</span>
+            </p>
+            <button type="button" className="sb-btn is-accent is-block" onClick={resendMail} disabled={resending}>
+              {resending ? "보내는 중…" : "인증 메일 다시 받기"}
+            </button>
+            {resend && (
+              <p className={`sb-alert ${resend.tone}`} role="status">
+                {resend.text}
+              </p>
+            )}
+            <p className="sb-help">스팸함도 확인해 주세요. 그래도 메일이 오지 않으면 센터(02-941-7257)로 연락 주세요.</p>
+          </div>
         )}
 
         <button type="submit" className="sb-btn is-primary is-block" disabled={isLoading}>

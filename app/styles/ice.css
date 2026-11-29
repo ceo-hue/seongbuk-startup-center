@@ -24,18 +24,52 @@ body {
 .sb-pagehead .sb-date, .sb-hero .sb-date { font: 500 .78rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
 .sb-card .sb-label, .sb-kind, .sb-mono { font-family: var(--f-mono); }
 
-/* ---------- 상단 메뉴: 투명 유리 + 대괄호 ---------- */
+/* ---------- 상단 메뉴: 유리 테두리와 반사 ---------- */
 .sb-nav {
-  border-color: rgba(255, 255, 255, .7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 30px rgba(28, 31, 112, .08);
+  --nav-glint: light-dark(rgba(255, 255, 255, .96), rgba(222, 229, 255, .25));
+  --nav-refraction: light-dark(rgba(179, 192, 246, .19), rgba(127, 145, 244, .18));
+  --nav-drop-shadow: light-dark(rgba(28, 31, 112, .11), rgba(0, 0, 0, .29));
+  border-color: light-dark(rgba(255, 255, 255, .9), rgba(211, 220, 255, .2));
+  background: linear-gradient(117deg, color-mix(in srgb, var(--nav-glint) 45%, transparent), transparent 52%), var(--bar);
+  box-shadow:
+    inset 0 1px 1px var(--nav-glint),
+    inset 0 -1px 0 var(--nav-refraction),
+    0 10px 30px var(--nav-drop-shadow);
   border-radius: 999px; padding: 0 10px 0 14px;
 }
-:root[data-theme="dark"] .sb-nav { border-color: rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
-/* 메뉴 글자는 이전(Plumbline) 방식 그대로: 흐린 글자, 현재 메뉴만 검정 알약 */
+
+.sb-nav::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(119deg, transparent 42%, var(--nav-glint) 48%, var(--nav-refraction) 54%, transparent 60%) 100% 0 / 235% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .sb-nav .sb-tab { border-radius: 999px; }
-.sb-nav .sb-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
-.sb-nav .sb-tab.is-cta { background: var(--ink); color: var(--bg); border-color: var(--ink); padding: 0 18px; }
-.sb-nav .sb-tab.is-cta:hover { opacity: .88; }
+.sb-nav .sb-tab.is-cta { padding: 0 18px; }
+.sb-nav .sb-tab:is(.is-cta, [aria-current="page"], [aria-expanded="true"], :focus-visible) {
+  background-color: var(--ink);
+  color: var(--bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sb-nav .sb-tab:hover { background-color: var(--ink); color: var(--bg); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-blur="off"]) .sb-nav:hover::before { animation: sb-nav-reflection .78s ease-out; }
+}
+
+@keyframes sb-nav-reflection {
+  0% { background-position: 100% 0; opacity: 0; }
+  25%, 67% { opacity: .82; }
+  100% { background-position: 0 0; opacity: 0; }
+}
+
 .sb-sep { opacity: .6; }
 
 /* ---------- 카드: 반투명 유리 ---------- */
@@ -139,62 +173,9 @@ a.sb-card:hover { border-color: rgba(255, 255, 255, .95); box-shadow: 0 20px 44p
 }
 .sb-hero.is-ice .sb-hero-actions .is-glass:hover { background: var(--surface); }
 
-/* 왼쪽 세로 레일: + + 교육 + + 멘토링 … (센터의 4가지 지원) */
-.sb-rail {
-  position: absolute; left: var(--gl); top: 50%; transform: translateY(-50%); z-index: 1;
-  display: grid; gap: 6px; justify-items: start;
-  font: 500 .72rem/1 var(--f-mono); letter-spacing: .06em; color: var(--muted);
-}
-.sb-rail span { display: block; }
-.sb-rail b { font-weight: 600; color: var(--ink); padding: 8px 0; }
-@media (max-width: 1240px) { .sb-rail { display: none; } }
-
-
 /* 문의 카드 버튼도 알약으로: 주 버튼 검정, 나머지 테두리 */
 .sb-cta-actions a { border-radius: 999px; }
 .sb-card.is-accent .sb-cta-actions a.is-solid { background: var(--ink); color: var(--bg); }
 .sb-card.is-accent .sb-cta-actions a.is-line { background: var(--glass); }
 
-/* ---------- 첫 화면 사진: 중장년 창업가 이미지를 그라데이션으로 녹임 ---------- */
-.sb-hero.has-photo { min-height: min(88vh, 780px); display: flex; align-items: center; padding-bottom: 88px; }
-.sb-hero.has-photo .sb-hero-inner { width: 100%; }
-.sb-hero.has-photo h1 { font-size: clamp(2.6rem, 6.2vw, 5.4rem); max-width: 9.5em; }
-.sb-hero.has-photo .sb-hero-sub, .sb-hero.has-photo .sb-lede { max-width: 30em; }
-.sb-hero-photo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.sb-hero-photo img {
-  /* 위로 끌어올려 사진 위쪽 화면 글씨(영문)를 잘라 냄 */
-  position: absolute; right: 0; top: -22%; width: 70%; height: 128%;
-  object-fit: cover; object-position: 42% 50%;
-  filter: saturate(.82) contrast(1.03);
-}
-/* 왼쪽은 얼음빛 바탕으로 덮어 글자를 읽기 쉽게, 사진 쪽은 로고 남색을 살짝 입혀 톤을 맞춤 */
-.sb-hero-shade {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, .28) .7px, transparent 1px) 0 0 / 11px 11px,
-    linear-gradient(180deg, transparent 62%, var(--bg) 100%),
-    linear-gradient(90deg, var(--hero-a) 0%, var(--hero-a) 30%,
-      color-mix(in srgb, var(--hero-a) 78%, transparent) 44%,
-      color-mix(in srgb, var(--hero-b) 18%, transparent) 66%,
-      color-mix(in srgb, var(--brand-navy) 22%, transparent) 100%);
-}
-.sb-hero-credit {
-  position: absolute; right: var(--gr); bottom: 96px;
-  font: 500 .68rem var(--f-mono); letter-spacing: .04em; color: rgba(255, 255, 255, .9);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
-}
-.sb-hero-credit:hover { text-decoration: underline; }
-
-@media (max-width: 720px) {
-  .sb-hero.has-photo { display: block; min-height: 0; padding-top: calc(var(--content-top) + 36vh); padding-bottom: 56px; }
-  .sb-hero-photo img { width: 100%; top: -10%; height: 74%; object-position: 40% 50%; }
-  .sb-hero-shade {
-    background:
-      radial-gradient(circle, rgba(255, 255, 255, .22) .7px, transparent 1px) 0 0 / 11px 11px,
-      linear-gradient(180deg, transparent 0%, transparent 30%,
-        color-mix(in srgb, var(--hero-a) 80%, transparent) 48%, var(--hero-a) 60%, var(--hero-b) 100%);
-  }
-  .sb-hero.has-photo h1 { font-size: clamp(2.3rem, 11vw, 3.3rem); }
-  .sb-hero-credit { bottom: auto; top: calc(var(--content-top) + 26vh); }
-}
 :root[data-motion="reduced"] .sb-card.is-accent { animation: none; }

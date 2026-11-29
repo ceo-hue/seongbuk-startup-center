@@ -96,3 +96,19 @@ export function isGraduatedCompany(role: string): boolean {
 export function hasCompanyAccess(role: string): boolean {
   return isResidentCompany(role) || isGraduatedCompany(role) || isAdmin(role);
 }
+
+/** 로그인 세션 토큰 발급 (로그인·세션 새로고침에서 공통 사용) */
+export function signSession(user: { id: number; email: string; name: string; role: string }): string {
+  return jwt.sign({ userId: user.id, email: user.email, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: "7d" });
+}
+
+/** 세션 쿠키 설정 — middleware와 서버 화면이 이 쿠키로 로그인 상태를 본다 */
+export function setSessionCookie(response: { cookies: { set: (name: string, value: string, options: object) => void } }, token: string) {
+  response.cookies.set("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 7,
+    path: "/",
+  });
+}

@@ -7,6 +7,8 @@ import { ProfileSection } from "./components/ProfileSection";
 import { ApplicationsList } from "./components/ApplicationsList";
 import { CalendarSection } from "./components/CalendarSection";
 import { CompanyStatus } from "./components/CompanyStatus";
+import { CompanyRequest } from "./components/CompanyRequest";
+import { MyCompany } from "./components/MyCompany";
 import { ROLE_LABELS, type UserRole } from "@/lib/permissions";
 
 interface User {
@@ -23,13 +25,27 @@ interface User {
   loginCount: number;
 }
 
-type Tab = "profile" | "applications" | "calendar" | "companyStatus";
+type Tab = "profile" | "myCompany" | "applications" | "company" | "calendar" | "companyStatus";
 
 export default function MyPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("profile");
   const [isLoading, setIsLoading] = useState(true);
+
+  // 상단 메뉴가 서버에서 회원 정보를 새로 받아 오면(등급 승격 등) 화면도 갱신
+  useEffect(() => {
+    const onRefresh = () => {
+      try {
+        const raw = localStorage.getItem("user");
+        if (raw) setUser(JSON.parse(raw));
+      } catch {
+        // 무시
+      }
+    };
+    window.addEventListener("sb:user-refreshed", onRefresh);
+    return () => window.removeEventListener("sb:user-refreshed", onRefresh);
+  }, []);
 
   useEffect(() => {
     const userStr = localStorage.getItem("user");
@@ -68,7 +84,9 @@ export default function MyPage() {
   const isMember = user.role === "RESIDENT_COMPANY" || user.role === "GRADUATED_COMPANY" || user.role === "ADMIN";
   const tabs: { key: Tab; label: string; show: boolean }[] = [
     { key: "profile", label: "프로필 정보", show: true },
-    { key: "applications", label: "신청 내역", show: true },
+    { key: "myCompany", label: "우리 기업", show: user.role === "RESIDENT_COMPANY" || user.role === "GRADUATED_COMPANY" },
+    { key: "applications", label: "프로그램 신청 내역", show: true },
+    { key: "company", label: user.role === "RESIDENT_COMPANY" ? "졸업 신청" : "기업 회원 신청", show: user.role === "USER" || user.role === "RESIDENT_COMPANY" },
     { key: "calendar", label: "센터 일정", show: isMember },
     { key: "companyStatus", label: "입주·졸업기업 현황", show: user.role === "ADMIN" },
   ];
@@ -104,6 +122,8 @@ export default function MyPage() {
           <section className="sb-card" aria-live="polite">
             {activeTab === "profile" && <ProfileSection user={user} />}
             {activeTab === "applications" && <ApplicationsList userId={user.id} />}
+            {activeTab === "company" && <CompanyRequest role={user.role} />}
+            {activeTab === "myCompany" && <MyCompany />}
             {activeTab === "calendar" && (
               <div>
                 <div className="mb-4">
@@ -157,7 +177,6 @@ export default function MyPage() {
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <span className="sb-status is-info">{ROLE_LABELS[user.role]}</span>
-              {!user.isVerified && <span className="sb-status is-warn">승인 대기</span>}
             </div>
             <dl className="sb-dl">
               {user.company && (
@@ -184,6 +203,11 @@ export default function MyPage() {
               {isMember && (
                 <Link className="sb-btn is-block" href="/calendar">
                   입주기업 캘린더
+                </Link>
+              )}
+              {isMember && (
+                <Link className="sb-btn is-block" href="/news?only=member">
+                  회원 전용 소식
                 </Link>
               )}
               {user.role === "ADMIN" && (

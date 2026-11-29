@@ -71,8 +71,9 @@ export async function getMyApplication(userId: number, programId: number) {
 }
 
 // ---------- 입주·졸업기업 ----------
+// 공개 화면: 공개(published)된 카드만
 export async function listCompanies() {
-  const rows = await prisma.company.findMany({ orderBy: { createdAt: "asc" } });
+  const rows = await prisma.company.findMany({ where: { published: true }, orderBy: { createdAt: "asc" } });
   return rows.map((c) => ({ ...c, images: parseList(c.images), achievements: parseList(c.achievements) }));
 }
 
@@ -80,10 +81,11 @@ export type CompanyItem = Awaited<ReturnType<typeof listCompanies>>[number];
 
 export async function getCompany(id: number) {
   const c = await prisma.company.findUnique({ where: { id } });
-  return c ? { ...c, images: parseList(c.images), achievements: parseList(c.achievements) } : null;
+  return c && c.published ? { ...c, images: parseList(c.images), achievements: parseList(c.achievements) } : null;
 }
 
-export function isGraduated(c: { tag: string; year: string | null }) {
+export function isGraduated(c: { kind?: string | null; tag: string; year: string | null }) {
+  if (c.kind) return c.kind === "GRADUATED";
   return /졸업|성장/.test(c.tag) || /졸업/.test(c.year ?? "");
 }
 
@@ -104,8 +106,8 @@ export async function titleFor(kind: "notice" | "program" | "company", id: numbe
     const p = await prisma.program.findUnique({ where: { id }, select: { title: true, visibility: true } });
     return p && visible(role, p.visibility) ? p.title : null;
   }
-  const c = await prisma.company.findUnique({ where: { id }, select: { name: true } });
-  return c?.name ?? null;
+  const c = await prisma.company.findUnique({ where: { id }, select: { name: true, published: true } });
+  return c?.published ? c.name : null;
 }
 
 // ---------- 공통 ----------

@@ -13,10 +13,14 @@ import { getUserFromRequest } from "@/lib/auth";
 
 // GET: 모든 입주기업 조회
 export const GET = withErrorHandler(async (request: NextRequest) => {
+  // 관리자는 비공개 카드와 연결된 기업 회원까지, 그 외에는 공개 카드만
+  const isAdmin = (await requireAdmin(request)) === null;
   const companies = await prisma.company.findMany({
+    where: isAdmin ? {} : { published: true },
     orderBy: {
       createdAt: "desc",
     },
+    include: isAdmin ? { members: { select: { id: true, name: true, email: true, role: true } } } : undefined,
   });
 
   // JSON 필드 파싱
@@ -40,7 +44,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   if (denied) return denied;
 
   const body = await request.json();
-  const { name, tag, desc, detailedDesc, year, achievements, website, logo, images } = body;
+  const { name, tag, desc, detailedDesc, year, achievements, website, logo, images, kind, published } = body;
 
   // 개발 환경에서는 검증 완화
   if (process.env.NODE_ENV === 'production') {
@@ -60,6 +64,8 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
       website,
       logo: logo || null,
       images: images && images.length > 0 ? JSON.stringify(images) : null,
+      kind: kind === "GRADUATED" ? "GRADUATED" : "RESIDENT",
+      published: published === undefined ? true : Boolean(published),
     },
   });
 

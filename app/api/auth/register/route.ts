@@ -7,10 +7,15 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { ApiError } from "@/lib/core/communication/api-error";
+import { emailVerificationEnabled, issueAndSendVerification, siteOrigin } from "@/lib/email-verification";
 import { logInfo, logWarning } from "@/lib/core/error/error-logger";
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const { email, password, name } = await request.json();
+  const body = await request.json();
+  // 이메일은 앞뒤 공백을 없애고 소문자로 통일 (대소문자만 다른 중복 가입 방지)
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 50) : "";
 
   // Validate required fields (개발 환경에서는 경고만)
   if (process.env.NODE_ENV === 'production') {
@@ -39,8 +44,9 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   }
 
   // Check if user already exists
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
+  const existingUser = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    select: { id: true },
   });
 
   if (existingUser) {
@@ -62,6 +68,8 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
       name,
       role: "USER",
       isVerified: false,
+      // 이메일 인증을 끈 동안 가입한 회원은 인증된 것으로 본다 (나중에 켜도 잠기지 않게)
+      ...(emailVerificationEnabled() ? {} : { emailVerifiedAt: new Date() }),
     },
   });
 
@@ -73,17 +81,28 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     role: user.role
   });
 
-  // Return user data without password
+  // 이메일 인증을 켠 경우에만 인증 메일 발송 (lib/email-verification.ts)
+  if (!emailVerificationEnabled()) {
+    return NextResponse.json(
+      {
+        message: "회원가입이 완료되었습니다. 로그인 후 바로 이용할 수 있습니다.",
+        verificationRequired: false,
+        user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      },
+      { status: 201 }
+    );
+  }
+  const mail = await issueAndSendVerification(user, siteOrigin(request.url));
+
   return NextResponse.json(
     {
-      message: "회원가입이 완료되었습니다. 관리자 승인을 기다려주세요.",
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        isVerified: user.isVerified,
-      },
+      message: mail.sent || mail.devLink
+        ? "회원가입이 완료되었습니다. 메일함에서 인증 메일의 링크를 눌러 주세요."
+        : "회원가입이 완료되었습니다. 인증 메일을 보내지 못했어요. 로그인 화면에서 인증 메일을 다시 받아 주세요.",
+      verificationRequired: true,
+      verificationSent: mail.sent,
+      ...(mail.devLink ? { devLink: mail.devLink } : {}),
+      user: { id: user.id, email: user.email, name: user.name, role: user.role },
     },
     { status: 201 }
   );

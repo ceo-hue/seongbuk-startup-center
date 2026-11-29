@@ -7,13 +7,16 @@ import { RECRUIT_CATEGORIES, excerpt, getViewer, listNotices } from "@/lib/site-
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "소식 | 성북구 중장년 기술창업센터" };
 
-export default async function NewsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const category = (await searchParams).category;
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ category?: string; only?: string }> }) {
+  const { category, only } = await searchParams;
   const viewer = await getViewer();
   const all = await listNotices(viewer?.role ?? null);
   const categories = Array.from(new Set(all.map((n) => n.category))).filter(Boolean);
   const active = category && categories.includes(category) ? category : null;
-  const notices = active ? all.filter((n) => n.category === active) : all;
+  const memberOnly = only === "member";
+  const hasMemberNotices = all.some((n) => n.visibility !== "PUBLIC");
+  const byCategory = active ? all.filter((n) => n.category === active) : all;
+  const notices = memberOnly ? byCategory.filter((n) => n.visibility !== "PUBLIC") : byCategory;
 
   return (
     <div className="sb-page">
@@ -23,11 +26,16 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
         <p className="sb-lede">교육 모집, 입주 공고, 특강과 네트워크 행사까지 중장년 창업자에게 꼭 필요한 정보를 모았습니다.</p>
       </header>
 
-      {categories.length > 1 && (
+      {(categories.length > 1 || hasMemberNotices) && (
         <nav className="sb-filter" aria-label="소식 분류">
-          <Link href="/news" aria-current={!active ? "page" : undefined}>
+          <Link href="/news" aria-current={!active && !memberOnly ? "page" : undefined}>
             전체
           </Link>
+          {hasMemberNotices && (
+            <Link href="/news?only=member" aria-current={memberOnly ? "page" : undefined}>
+              회원 전용
+            </Link>
+          )}
           {categories.map((c) => (
             <Link key={c} href={`/news?category=${encodeURIComponent(c)}`} aria-current={active === c ? "page" : undefined}>
               {c}

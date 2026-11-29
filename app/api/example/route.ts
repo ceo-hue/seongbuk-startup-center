@@ -5,6 +5,7 @@
  * 기존 API를 수정할 때 이 패턴을 참고하세요.
  */
 
+import { devOnly } from "@/lib/guards";
 import { NextRequest } from 'next/server';
 import { withErrorHandler } from '@/lib/core/error/error-handler';
 import { createSuccessResponse } from '@/lib/core/communication/api-response';
@@ -18,6 +19,10 @@ import { logInfo } from '@/lib/core/error/error-logger';
  * 예제: 성공 응답
  */
 export const GET = withErrorHandler(async (request: NextRequest) => {
+  // 개발용 예제 API — 운영에서는 404
+  const blocked = devOnly();
+  if (blocked) return blocked;
+
   await logInfo('Example API called', { method: 'GET' });
 
   const data = {
@@ -39,6 +44,10 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
  * 예제: 입력 검증 및 에러 처리
  */
 export const POST = withErrorHandler(async (request: NextRequest) => {
+  // 개발용 예제 API — 운영에서는 404
+  const blocked = devOnly();
+  if (blocked) return blocked;
+
   const body = await request.json();
 
   // 개발 환경에서는 검증을 완화 (프로덕션에서는 강화)
@@ -75,6 +84,10 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
  * 예제: 에러 응답
  */
 export const DELETE = withErrorHandler(async (request: NextRequest) => {
+  // 개발용 예제 API — 운영에서는 404
+  const blocked = devOnly();
+  if (blocked) return blocked;
+
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
 

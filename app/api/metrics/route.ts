@@ -3,6 +3,7 @@
  * 성능 메트릭 조회용 엔드포인트
  */
 
+import { requireAdmin } from "@/lib/guards";
 import { NextRequest } from 'next/server';
 import {
   getMetricsSummary,
@@ -17,6 +18,10 @@ import { withErrorHandler } from '@/lib/core/error/error-handler';
  * 성능 메트릭 조회
  */
 export const GET = withErrorHandler(async (request: NextRequest) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type');
 

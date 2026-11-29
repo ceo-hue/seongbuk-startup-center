@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { devOnly, requireAdmin } from "@/lib/guards";
 
-// POST: 데이터베이스 시드
-export async function POST() {
+// POST: 데이터베이스 시드 — 공지·기업·프로그램·협력기관을 모두 지우고 샘플로 채운다.
+// 운영 환경에서는 없는 주소처럼 막고(404), 개발 환경에서도 관리자만 실행할 수 있다.
+export async function POST(request: NextRequest) {
+  const blocked = devOnly() ?? (await requireAdmin(request));
+  if (blocked) return blocked;
   try {
     // 기존 데이터
     const programCards = [

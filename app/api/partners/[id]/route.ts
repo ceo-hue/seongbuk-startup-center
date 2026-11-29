@@ -2,6 +2,7 @@
  * Partner Detail API - HOVCS 2.0 Conservative Core 적용
  */
 
+import { requireAdmin } from "@/lib/guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
@@ -14,6 +15,10 @@ export const PATCH = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id: idString } = await params;
   const id = parseInt(idString);
 
@@ -42,6 +47,10 @@ export const DELETE = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id: idString } = await params;
   const id = parseInt(idString);
 

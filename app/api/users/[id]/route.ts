@@ -2,6 +2,7 @@
  * User Detail API - HOVCS 2.0 Conservative Core 적용
  */
 
+import { requireAdmin } from "@/lib/guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
@@ -13,6 +14,10 @@ export const PATCH = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id: idString } = await params;
   const id = parseInt(idString);
 
@@ -29,6 +34,12 @@ export const PATCH = withErrorHandler(async (
       { error: "유효하지 않은 역할입니다." },
       { status: 400 }
     );
+  }
+
+  // 관리자가 자기 자신의 관리자 권한을 실수로 내려 잠기는 일을 막는다
+  const me = getUserFromRequest(request);
+  if (me?.userId === id && role !== undefined && role !== "ADMIN") {
+    return NextResponse.json({ error: "자기 자신의 관리자 권한은 바꿀 수 없습니다." }, { status: 400 });
   }
 
   // Update user
@@ -65,11 +76,20 @@ export const DELETE = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id: idString } = await params;
   const id = parseInt(idString);
 
   if (isNaN(id)) {
     return ApiError.validation('올바른 ID 형식이 아닙니다');
+  }
+
+  // 관리자가 자기 계정을 지워 잠기는 일을 막는다
+  if (getUserFromRequest(request)?.userId === id) {
+    return NextResponse.json({ error: "자기 자신의 계정은 삭제할 수 없습니다." }, { status: 400 });
   }
 
   await prisma.user.delete({

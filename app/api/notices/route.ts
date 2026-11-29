@@ -2,6 +2,7 @@
  * Notices API - HOVCS 2.0 Conservative Core 적용
  */
 
+import { requireAdmin } from "@/lib/guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
@@ -46,6 +47,10 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
 // POST: 새 공지사항 생성
 export const POST = withErrorHandler(async (request: NextRequest) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const body = await request.json();
   const { title, content, category, author, date, images, files, visibility = "PUBLIC" } = body;
 

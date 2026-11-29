@@ -2,6 +2,7 @@
  * Partners API - HOVCS 2.0 Conservative Core 적용
  */
 
+import { requireAdmin } from "@/lib/guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
@@ -25,6 +26,10 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
 // POST: 새 협력기관 생성
 export const POST = withErrorHandler(async (request: NextRequest) => {
+  // 관리자만 (lib/guards.ts)
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const body = await request.json();
   const { name } = body;
 

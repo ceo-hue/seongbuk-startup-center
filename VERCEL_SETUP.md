@@ -43,9 +43,6 @@ npx prisma generate
 # 3. 마이그레이션 실행
 npx prisma migrate deploy
 
-# 4. 관리자 계정 생성
-node scripts/create-admin.mjs
-
 # 5. 로컬 개발용으로 .env 복원
 DATABASE_URL="file:./dev.db"
 ```
@@ -64,7 +61,7 @@ git push origin master
 ## 5. 배포 후 확인사항
 
 - [ ] 사이트 접속 확인
-- [ ] 로그인 테스트 (admin@seongbuk.com / admin123)
+- [ ] 관리자 계정으로 로그인 테스트 (관리자 늘리는 법은 README의 "관리자 계정")
 - [ ] 관리자 페이지 접근 확인
 - [ ] API 엔드포인트 동작 확인
 

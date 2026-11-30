@@ -78,9 +78,6 @@ npx prisma generate
 # 4. 마이그레이션 실행
 npx prisma migrate deploy
 
-# 5. 관리자 계정 생성
-node scripts/create-admin.mjs
-
 # 6. 로컬 개발용 .env 복원
 cp .env.backup .env
 ```

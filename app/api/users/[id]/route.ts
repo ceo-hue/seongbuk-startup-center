@@ -1,5 +1,10 @@
 /**
  * User Detail API - HOVCS 2.0 Conservative Core 적용
+ *
+ * 관리자 지정 권한(canGrantAdmin):
+ * - 회원을 관리자로 만들기, 관리자를 다른 역할로 내리기, 관리자 계정 지우기,
+ *   다른 관리자에게 지정 권한 주기·거두기는 이 권한이 있는 관리자만 할 수 있다.
+ * - 일반 회원 ↔ 기업 회원 변경, 메일 인증 처리는 관리자면 누구나 할 수 있다.
  */
 
 import { requireAdmin } from "@/lib/guards";
@@ -9,6 +14,20 @@ import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { ApiError } from "@/lib/core/communication/api-error";
 import { logDataUpdate, logDataDelete } from "@/lib/core/audit/audit-logger";
 import { getUserFromRequest } from "@/lib/auth";
+
+const VALID_ROLES = ["USER", "RESIDENT_COMPANY", "GRADUATED_COMPANY", "ADMIN"];
+
+function fail(status: 400 | 403 | 404, error: string) {
+  return NextResponse.json({ error }, { status });
+}
+
+/** 요청한 관리자에게 관리자 지정 권한이 있는지 DB에서 확인한다. */
+async function canGrant(request: NextRequest): Promise<boolean> {
+  const me = getUserFromRequest(request);
+  if (!me) return false;
+  const row = await prisma.user.findUnique({ where: { id: me.userId }, select: { role: true, canGrantAdmin: true } });
+  return row?.role === "ADMIN" && row.canGrantAdmin;
+}
 
 export const PATCH = withErrorHandler(async (
   request: NextRequest,
@@ -25,26 +44,52 @@ export const PATCH = withErrorHandler(async (
     return ApiError.validation('올바른 ID 형식이 아닙니다');
   }
 
-  const { role, isVerified, emailVerified } = await request.json();
+  const { role, isVerified, emailVerified, canGrantAdmin } = await request.json();
 
-  // Validate role if provided
-  const validRoles = ["USER", "RESIDENT_COMPANY", "GRADUATED_COMPANY", "ADMIN"];
-  if (role && !validRoles.includes(role)) {
-    return NextResponse.json(
-      { error: "유효하지 않은 역할입니다." },
-      { status: 400 }
-    );
+  if (role !== undefined && !VALID_ROLES.includes(role)) {
+    return fail(400, "유효하지 않은 역할입니다.");
+  }
+  if (canGrantAdmin !== undefined && typeof canGrantAdmin !== "boolean") {
+    return fail(400, "관리자 지정 권한 값이 올바르지 않습니다.");
   }
 
-  // 관리자가 자기 자신의 관리자 권한을 실수로 내려 잠기는 일을 막는다
+  const target = await prisma.user.findUnique({ where: { id }, select: { role: true, canGrantAdmin: true } });
+  if (!target) return fail(404, "회원을 찾을 수 없습니다.");
+
   const me = getUserFromRequest(request);
-  if (me?.userId === id && role !== undefined && role !== "ADMIN") {
-    return NextResponse.json({ error: "자기 자신의 관리자 권한은 바꿀 수 없습니다." }, { status: 400 });
+  const isSelf = me?.userId === id;
+
+  // 관리자가 자기 자신의 권한을 실수로 내려 잠기는 일을 막는다
+  if (isSelf && role !== undefined && role !== "ADMIN") {
+    return fail(400, "자기 자신의 관리자 권한은 바꿀 수 없습니다.");
+  }
+  if (isSelf && canGrantAdmin === false) {
+    return fail(400, "자기 자신의 관리자 지정 권한은 거둘 수 없습니다.");
   }
 
-  // Update user
-  const updateData: any = {};
+  const touchesAdmin =
+    (role !== undefined && role !== target.role && (role === "ADMIN" || target.role === "ADMIN")) ||
+    (canGrantAdmin !== undefined && canGrantAdmin !== target.canGrantAdmin);
+  if (touchesAdmin && !(await canGrant(request))) {
+    return fail(403, "관리자를 지정하거나 내리는 일은 '관리자 지정 권한'이 있는 관리자만 할 수 있습니다.");
+  }
+
+  const nextRole = role ?? target.role;
+  if (canGrantAdmin === true && nextRole !== "ADMIN") {
+    return fail(400, "관리자 지정 권한은 관리자에게만 줄 수 있습니다.");
+  }
+
+  const updateData: {
+    role?: string;
+    canGrantAdmin?: boolean;
+    isVerified?: boolean;
+    emailVerifiedAt?: Date;
+    emailVerifyToken?: null;
+  } = {};
   if (role !== undefined) updateData.role = role;
+  if (canGrantAdmin !== undefined) updateData.canGrantAdmin = canGrantAdmin;
+  // 관리자에서 내려가면 지정 권한도 함께 없어진다
+  if (nextRole !== "ADMIN" && target.canGrantAdmin) updateData.canGrantAdmin = false;
   if (isVerified !== undefined) updateData.isVerified = isVerified;
   // 관리자가 이메일 인증을 대신 처리 (메일을 못 받는 회원용)
   if (emailVerified === true) {
@@ -60,6 +105,7 @@ export const PATCH = withErrorHandler(async (
       email: true,
       name: true,
       role: true,
+      canGrantAdmin: true,
       isVerified: true,
       emailVerifiedAt: true,
       createdAt: true,
@@ -68,10 +114,10 @@ export const PATCH = withErrorHandler(async (
   });
 
   // 감사 로그 기록 (중요한 권한 변경)
-  const admin = getUserFromRequest(request);
-  await logDataUpdate('User', user.id, admin?.userId, admin?.name, {
+  await logDataUpdate('User', user.id, me?.userId, me?.name, {
     updatedFields: Object.keys(updateData),
     role: user.role,
+    canGrantAdmin: user.canGrantAdmin,
     isVerified: user.isVerified
   });
 
@@ -95,7 +141,13 @@ export const DELETE = withErrorHandler(async (
 
   // 관리자가 자기 계정을 지워 잠기는 일을 막는다
   if (getUserFromRequest(request)?.userId === id) {
-    return NextResponse.json({ error: "자기 자신의 계정은 삭제할 수 없습니다." }, { status: 400 });
+    return fail(400, "자기 자신의 계정은 삭제할 수 없습니다.");
+  }
+
+  const target = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+  if (!target) return fail(404, "회원을 찾을 수 없습니다.");
+  if (target.role === "ADMIN" && !(await canGrant(request))) {
+    return fail(403, "관리자 계정은 '관리자 지정 권한'이 있는 관리자만 지울 수 있습니다.");
   }
 
   await prisma.user.delete({

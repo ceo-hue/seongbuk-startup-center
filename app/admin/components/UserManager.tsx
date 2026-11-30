@@ -7,6 +7,7 @@ interface User {
   email: string;
   name: string;
   role: string;
+  canGrantAdmin: boolean;
   isVerified: boolean;
   emailVerifiedAt: string | null;
   createdAt: string;
@@ -32,10 +33,40 @@ export function UserManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>("");
+  const [myId, setMyId] = useState<number | null>(null);
 
   useEffect(() => {
+    try {
+      setMyId(JSON.parse(localStorage.getItem("user") || "null")?.id ?? null);
+    } catch {
+      setMyId(null);
+    }
     fetchUsers();
   }, []);
+
+  // 관리자 지정 권한: 이 권한이 있는 관리자만 다른 회원을 관리자로 만들거나 관리자를 내리고 지울 수 있다
+  const iCanGrant = users.some((u) => u.id === myId && u.role === "ADMIN" && u.canGrantAdmin);
+
+  const patchUser = async (userId: number, body: Record<string, unknown>) => {
+    try {
+      const res = await fetch(`/api/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "처리하지 못했어요.");
+        return false;
+      }
+      fetchUsers();
+      return true;
+    } catch (error) {
+      console.error("Failed to update user", error);
+      alert("처리하지 못했어요. 인터넷 연결을 확인해 주세요.");
+      return false;
+    }
+  };
 
   const fetchUsers = async () => {
     try {
@@ -57,18 +88,25 @@ export function UserManager() {
     }
   };
 
-  const handleRoleChange = async (userId: number, newRole: string) => {
-    try {
-      await fetch(`/api/users/${userId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: newRole }),
-      });
-      fetchUsers();
+  const handleRoleChange = async (user: User, newRole: string) => {
+    if (newRole === user.role) {
       setEditingId(null);
-    } catch (error) {
-      console.error("Failed to update user", error);
+      return;
     }
+    if (newRole === "ADMIN" && !confirm(`${user.name}님(${user.email})을 관리자로 지정할까요?
+관리자는 센터 소식, 입주기업, 회원 정보 등 관리 화면의 모든 내용을 고칠 수 있습니다.`)) return;
+    if (await patchUser(user.id, { role: newRole })) setEditingId(null);
+  };
+
+  const handleGrantToggle = async (user: User) => {
+    const giving = !user.canGrantAdmin;
+    const message = giving
+      ? `${user.name}님에게 관리자 지정 권한을 줄까요?
+이 권한이 있으면 다른 회원을 관리자로 만들거나, 관리자를 내리고 지울 수 있습니다.`
+      : `${user.name}님의 관리자 지정 권한을 거둘까요?
+관리자 권한은 그대로 남습니다.`;
+    if (!confirm(message)) return;
+    await patchUser(user.id, { canGrantAdmin: giving });
   };
 
   // 메일을 받지 못하는 회원을 위해 관리자가 이메일 인증을 대신 처리
@@ -76,20 +114,9 @@ export function UserManager() {
     if (!confirm(`${user.name}님(${user.email})의 이메일 인증을 관리자가 대신 처리할까요?
 본인 확인을 한 경우에만 처리해 주세요.`)) return;
     try {
-      const res = await fetch(`/api/users/${user.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emailVerified: true }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "처리하지 못했어요.");
-        return;
-      }
-      fetchUsers();
+      await patchUser(user.id, { emailVerified: true });
     } catch (error) {
       console.error("Failed to update user", error);
-      alert("처리하지 못했어요. 인터넷 연결을 확인해 주세요.");
     }
   };
 
@@ -97,12 +124,18 @@ export function UserManager() {
     if (!confirm("정말 이 사용자를 삭제하시겠습니까?")) return;
 
     try {
-      await fetch(`/api/users/${userId}`, {
+      const res = await fetch(`/api/users/${userId}`, {
         method: "DELETE",
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "삭제하지 못했어요.");
+        return;
+      }
       fetchUsers();
     } catch (error) {
       console.error("Failed to delete", error);
+      alert("삭제하지 못했어요. 인터넷 연결을 확인해 주세요.");
     }
   };
 
@@ -142,6 +175,13 @@ export function UserManager() {
         ))}
       </div>
 
+      <p className="mb-6 rounded-lg bg-surface p-4 text-sm leading-relaxed text-muted">
+        <b className="text-ink">관리자 지정 권한</b>이 있는 관리자만 다른 회원을 관리자로 만들거나, 관리자를 내리고 지울 수 있습니다.
+        {iCanGrant
+          ? " 지금 로그인한 계정에는 이 권한이 있습니다. 새로 가입한 회원의 \"역할 변경\"에서 관리자를 고르면 됩니다."
+          : " 지금 로그인한 계정에는 이 권한이 없어서, 일반 회원과 기업 회원 사이의 변경만 할 수 있습니다."}
+      </p>
+
       {/* Users Table */}
       <div className="space-y-3">
         {users.map((user) => (
@@ -178,13 +218,13 @@ export function UserManager() {
                       }}
                     >
                       {Object.entries(roleLabels).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
+                        <option key={key} value={key} disabled={key === "ADMIN" && !iCanGrant}>
+                          {key === "ADMIN" && !iCanGrant ? `${label} (지정 권한 필요)` : label}
                         </option>
                       ))}
                     </select>
                     <button
-                      onClick={() => handleRoleChange(user.id, selectedRole)}
+                      onClick={() => handleRoleChange(user, selectedRole)}
                       className="rounded-lg bg-accent px-3 py-1 text-sm text-accent-ink hover:opacity-90"
                     >
                       저장
@@ -205,6 +245,12 @@ export function UserManager() {
                     >
                       {roleLabels[user.role]}
                     </span>
+                    {user.role === "ADMIN" && user.canGrantAdmin && (
+                      <span className="rounded-full bg-ink-tint px-3 py-1 text-xs font-medium text-ink">
+                        관리자 지정 권한
+                      </span>
+                    )}
+                    {user.id === myId && <span className="text-xs font-medium text-accent">(나)</span>}
                     <span className="text-xs text-muted">
                       가입일: {new Date(user.createdAt).toLocaleDateString()}
                     </span>
@@ -213,7 +259,7 @@ export function UserManager() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {!user.emailVerifiedAt && (
                   <button
                     onClick={() => handleEmailVerify(user)}
@@ -222,19 +268,31 @@ export function UserManager() {
                     메일 인증 처리
                   </button>
                 )}
-                <button
-                  onClick={() => startEdit(user)}
-                  className="rounded-lg bg-accent-tint px-3 py-1 text-sm text-accent hover:bg-accent-tint"
-                  disabled={editingId === user.id}
-                >
-                  역할 변경
-                </button>
-                <button
-                  onClick={() => handleDelete(user.id)}
-                  className="rounded-lg bg-danger-bg px-3 py-1 text-sm text-danger hover:bg-danger-bg"
-                >
-                  삭제
-                </button>
+                {user.role === "ADMIN" && iCanGrant && user.id !== myId && (
+                  <button
+                    onClick={() => handleGrantToggle(user)}
+                    className="rounded-lg bg-ink-tint px-3 py-1 text-sm text-ink hover:opacity-90"
+                  >
+                    {user.canGrantAdmin ? "지정 권한 거두기" : "지정 권한 주기"}
+                  </button>
+                )}
+                {(user.role !== "ADMIN" || (iCanGrant && user.id !== myId)) && (
+                  <>
+                    <button
+                      onClick={() => startEdit(user)}
+                      className="rounded-lg bg-accent-tint px-3 py-1 text-sm text-accent hover:bg-accent-tint"
+                      disabled={editingId === user.id}
+                    >
+                      역할 변경
+                    </button>
+                    <button
+                      onClick={() => handleDelete(user.id)}
+                      className="rounded-lg bg-danger-bg px-3 py-1 text-sm text-danger hover:bg-danger-bg"
+                    >
+                      삭제
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

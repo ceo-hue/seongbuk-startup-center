@@ -19,6 +19,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
       email: true,
       name: true,
       role: true,
+      canGrantAdmin: true,
       isVerified: true,
       emailVerifiedAt: true,
       createdAt: true,

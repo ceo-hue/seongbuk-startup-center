@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUserFromRequest } from "@/lib/auth";
+import { sessionUser } from "@/lib/guards";
 import { isMemberCompany, isAdmin } from "@/lib/permissions";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { ApiError } from "@/lib/core/communication/api-error";
@@ -15,7 +15,7 @@ export const POST = withErrorHandler(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
-  const user = getUserFromRequest(request);
+  const user = await sessionUser(request);
 
   if (!user) {
     return NextResponse.json(

@@ -23,6 +23,18 @@ export async function requireAdmin(request: NextRequest): Promise<NextResponse |
   return null;
 }
 
+/**
+ * 로그인한 회원 정보. 등급(role)과 이름은 토큰이 아니라 DB의 지금 값을 쓴다.
+ * 관리자·기업 회원에서 내려간 뒤에도 남아 있는 토큰으로 예전 권한을 쓰는 일을 막는다.
+ * 로그인하지 않았거나 계정이 지워졌으면 null.
+ */
+export async function sessionUser(request: NextRequest): Promise<JWTPayload | null> {
+  const token = getUserFromRequest(request);
+  if (!token) return null;
+  const user = await prisma.user.findUnique({ where: { id: token.userId }, select: { role: true, name: true, email: true } });
+  return user ? { ...token, role: user.role, name: user.name, email: user.email } : null;
+}
+
 /** 지금 요청한 관리자 정보 (requireAdmin 통과 뒤에 기록용으로 사용) */
 export function currentUser(request: NextRequest): JWTPayload | null {
   return getUserFromRequest(request);

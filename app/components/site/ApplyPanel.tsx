@@ -1,51 +1,83 @@
 "use client";
 
-// 프로그램 상세 오른쪽 패널 — 신청하기 / 내 신청 상태 (Plumbline "반응" 패널 자리)
+// 프로그램 상세 오른쪽 패널 — 신청하기 / 내 신청 상태 / 신청 취소
 import React, { useState } from "react";
 import Link from "next/link";
 import { burst } from "@/app/components/fx/burst";
-
-type Status = "PENDING" | "APPROVED" | "REJECTED";
-
-const STATUS: Record<Status, { label: string; tone: string; note: string }> = {
-  PENDING: { label: "검토 중", tone: "is-warn", note: "센터에서 신청 내용을 확인하고 있어요." },
-  APPROVED: { label: "승인", tone: "is-ok", note: "참여가 확정됐어요. 자세한 안내는 연락드릴게요." },
-  REJECTED: { label: "반려", tone: "is-danger", note: "이번에는 함께하기 어려워요. 문의는 센터로 연락 주세요." },
-};
+import {
+  APPLICATION_STATUS,
+  CANCELABLE_STATUSES,
+  isApplicationStatus,
+  type ApplicationStatus,
+  type ApplyWindow,
+} from "@/lib/application-status";
 
 interface Props {
   programId: number;
   programTitle: string;
   loggedIn: boolean;
-  existing: { status: string; reviewNote: string | null } | null;
+  existing: { id: number; status: string; reviewNote: string | null } | null;
+  applyState: ApplyWindow;
 }
 
-export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Props) {
-  const [status, setStatus] = useState<Status | null>((existing?.status as Status) ?? null);
+export function ApplyPanel({ programId, programTitle, loggedIn, existing, applyState }: Props) {
+  const initial = existing && isApplicationStatus(existing.status) ? existing.status : null;
+  const [status, setStatus] = useState<ApplicationStatus | null>(initial);
+  const [appId, setAppId] = useState<number | null>(existing?.id ?? null);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+
+  const seatsNote = applyState.open && applyState.seatsLeft !== null ? `남은 자리 ${applyState.seatsLeft}명` : null;
+  const closesNote = applyState.open && applyState.closesOn ? `${applyState.closesOn.replaceAll("-", ".")} 마감` : null;
 
   if (!loggedIn) {
     return (
       <div className="sb-panel">
         <h2>신청하기</h2>
         <p className="sb-muted" style={{ fontSize: ".9rem" }}>
-          프로그램 신청은 회원만 할 수 있어요. 로그인하거나 회원가입 후 신청해 주세요.
+          {applyState.open
+            ? "프로그램 신청은 회원만 할 수 있어요. 로그인하거나 회원가입 후 신청해 주세요."
+            : applyState.message}
         </p>
-        <Link className="sb-btn is-primary is-block" href={`/login?next=/programs/${programId}`}>
-          로그인하고 신청하기
-        </Link>
-        <Link className="sb-btn is-block" href="/register">
-          회원가입
-        </Link>
+        {applyState.open && (
+          <>
+            <Link className="sb-btn is-primary is-block" href={`/login?next=/programs/${programId}`}>
+              로그인하고 신청하기
+            </Link>
+            <Link className="sb-btn is-block" href="/register">
+              회원가입
+            </Link>
+          </>
+        )}
       </div>
     );
   }
 
-  if (status) {
-    const s = STATUS[status] ?? STATUS.PENDING;
+  const cancel = async () => {
+    if (!appId || !confirm(`"${programTitle}" 신청을 취소할까요?\n취소한 뒤에도 신청 기간 안이면 다시 신청할 수 있어요.`)) return;
+    setSending(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/applications/${appId}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "취소하지 못했어요.");
+        return;
+      }
+      setStatus("CANCELED");
+    } catch {
+      setError("취소하지 못했어요. 인터넷 연결을 확인해 주세요.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // 진행 중인 신청이 있으면 상태를 보여 준다 (반려·취소면 다시 신청할 수 있게)
+  if (status && (!open || (status !== "REJECTED" && status !== "CANCELED"))) {
+    const s = APPLICATION_STATUS[status];
+    const canReapply = (status === "REJECTED" || status === "CANCELED") && applyState.open;
     return (
       <div className="sb-panel">
         <h2>내 신청 상태</h2>
@@ -56,16 +88,19 @@ export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Prop
           {s.note}
         </p>
         {existing?.reviewNote && existing.status === status && <p style={{ fontSize: ".9rem" }}>센터 메모: {existing.reviewNote}</p>}
-        {status === "REJECTED" && (
-          <button
-            type="button"
-            className="sb-btn is-accent is-block"
-            onClick={() => {
-              setStatus(null);
-              setOpen(true);
-            }}
-          >
+        {error && (
+          <p className="sb-alert is-danger" role="alert">
+            {error}
+          </p>
+        )}
+        {canReapply && (
+          <button type="button" className="sb-btn is-accent is-block" onClick={() => setOpen(true)}>
             다시 신청하기
+          </button>
+        )}
+        {CANCELABLE_STATUSES.includes(status) && appId && (
+          <button type="button" className="sb-btn is-block" onClick={cancel} disabled={sending}>
+            {sending ? "취소하는 중…" : "신청 취소"}
           </button>
         )}
         <Link className="sb-btn is-block" href="/mypage">
@@ -84,7 +119,7 @@ export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Prop
       const res = await fetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ programId, programTitle, message: message.trim() || null }),
+        body: JSON.stringify({ programId, message: message.trim() || null }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -92,7 +127,9 @@ export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Prop
         return;
       }
       burst(form);
+      setAppId(data.id ?? null);
       setStatus("PENDING");
+      setOpen(false);
     } catch {
       setError("신청하지 못했어요. 인터넷 연결을 확인해 주세요.");
     } finally {
@@ -100,9 +137,26 @@ export function ApplyPanel({ programId, programTitle, loggedIn, existing }: Prop
     }
   };
 
+  if (!applyState.open) {
+    return (
+      <div className="sb-panel">
+        <h2>신청하기</h2>
+        <p className="sb-muted" style={{ fontSize: ".9rem" }}>
+          {applyState.message}
+        </p>
+        <button type="button" className="sb-btn is-block" disabled>
+          {applyState.reason === "FULL" ? "정원 마감" : applyState.reason === "NOT_YET" ? "신청 전" : "신청 마감"}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="sb-panel">
       <h2>신청하기</h2>
+      {(seatsNote || closesNote) && (
+        <p style={{ fontSize: ".9rem", fontWeight: 700 }}>{[closesNote, seatsNote].filter(Boolean).join(" · ")}</p>
+      )}
       {!open ? (
         <>
           <p className="sb-muted" style={{ fontSize: ".9rem" }}>

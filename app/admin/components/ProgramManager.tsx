@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { noticeDay } from "@/lib/notices";
+import type { Tally } from "@/lib/tally";
 import {
   VISIBILITY_LABELS,
   VISIBILITY_COLORS,
@@ -21,6 +22,10 @@ interface Program {
   capacity?: number;
   location?: string;
   instructor?: string;
+  applyStartDate?: string | null;
+  applyEndDate?: string | null;
+  calendarEvent?: { id: number } | null;
+  stats?: Tally;
   createdAt: string;
   updatedAt: string;
 }
@@ -31,6 +36,8 @@ export function ProgramManager() {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState("");
+  // 신청 기간 (비우면 바로 신청 가능 / 운영 종료일까지)
+  const [applyDates, setApplyDates] = useState({ start: "", end: "" });
   const [formData, setFormData] = useState({
     title: "",
     desc: "",
@@ -42,6 +49,7 @@ export function ProgramManager() {
     capacity: undefined as number | undefined,
     location: "",
     instructor: "",
+    onCalendar: false,
   });
 
   useEffect(() => {
@@ -73,6 +81,14 @@ export function ProgramManager() {
       setSaveError("운영 시작일과 종료일을 순서에 맞게 입력해 주세요.");
       return;
     }
+    if (applyDates.start && applyDates.end && applyDates.end < applyDates.start) {
+      setSaveError("신청 시작일과 마감일을 순서에 맞게 입력해 주세요.");
+      return;
+    }
+    if (formData.onCalendar && !(enteredStart || noticeDay(formData.startDate))) {
+      setSaveError("센터 일정에 올리려면 운영 시작일을 입력해 주세요.");
+      return;
+    }
 
     setSaveError("");
     try {
@@ -82,12 +98,17 @@ export function ProgramManager() {
         body: JSON.stringify({
           ...formData,
           ...(datesChanged ? { startDate: enteredStart || null, endDate: enteredEnd || null } : {}),
+          applyStartDate: applyDates.start || null,
+          applyEndDate: applyDates.end || null,
+          capacity: formData.capacity ?? null,
         }),
       });
       if (!response.ok) {
-        setSaveError("프로그램을 저장하지 못했어요.");
+        const data = await response.json().catch(() => ({}));
+        setSaveError(data.error || "프로그램을 저장하지 못했어요.");
         return;
       }
+      setApplyDates({ start: "", end: "" });
 
       setFormData({
         title: "",
@@ -100,6 +121,7 @@ export function ProgramManager() {
         capacity: undefined,
         location: "",
         instructor: "",
+        onCalendar: false,
       });
       setIsAdding(false);
       setEditingId(null);
@@ -111,7 +133,7 @@ export function ProgramManager() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("정말 삭제하시겠습니까?")) return;
+    if (!confirm("이 프로그램을 삭제할까요? 신청 기록은 프로그램 이름과 함께 남고, 센터 일정에 올린 일정은 함께 지워져요.")) return;
 
     try {
       await fetch(`/api/programs/${id}`, { method: "DELETE" });
@@ -135,12 +157,15 @@ export function ProgramManager() {
       capacity: program.capacity,
       location: program.location || "",
       instructor: program.instructor || "",
+      onCalendar: Boolean(program.calendarEvent),
     });
+    setApplyDates({ start: program.applyStartDate ?? "", end: program.applyEndDate ?? "" });
     setIsAdding(true);
   };
 
   const cancelEdit = () => {
     setSaveError("");
+    setApplyDates({ start: "", end: "" });
     setIsAdding(false);
     setEditingId(null);
     setFormData({
@@ -154,6 +179,7 @@ export function ProgramManager() {
       capacity: undefined,
       location: "",
       instructor: "",
+      onCalendar: false,
     });
   };
 
@@ -290,6 +316,39 @@ export function ProgramManager() {
               </label>
             </div>
             <p className="mt-2 text-xs text-muted">시작일만 입력하면 하루 일정으로 표시돼요.</p>
+            <label className="mt-3 flex items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={formData.onCalendar}
+                onChange={(e) => setFormData({ ...formData, onCalendar: e.target.checked })}
+                style={{ marginTop: 3 }}
+              />
+              <span>
+                입주기업 센터 일정에도 올리기
+                <span className="block text-xs text-muted">
+                  운영일(오전 10시~오후 6시)로 센터 일정에 함께 올라가요. 프로그램을 고치면 일정도 같이 바뀌고, 체크를 끄거나 프로그램을 지우면 일정도 지워져요.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+
+          <fieldset className="mb-4 rounded-lg border border-line p-3">
+            <legend className="px-1 text-sm font-medium text-ink">신청 기간</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm text-ink">
+                <span className="mb-2 block">신청 시작일</span>
+                <input type="date" value={applyDates.start} onChange={(e) => setApplyDates({ ...applyDates, start: e.target.value })}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink" />
+              </label>
+              <label className="block text-sm text-ink">
+                <span className="mb-2 block">신청 마감일</span>
+                <input type="date" value={applyDates.end} onChange={(e) => setApplyDates({ ...applyDates, end: e.target.value })}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink" />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              시작일을 비우면 바로 신청할 수 있고, 마감일을 비우면 운영 종료일까지 받아요. 정원을 적으면 승인된 인원이 정원에 닿을 때 신청이 마감돼요.
+            </p>
           </fieldset>
 
           {saveError && <p role="alert" className="mb-3 text-sm text-danger">{saveError}</p>}
@@ -332,6 +391,18 @@ export function ProgramManager() {
             {program.category && (
               <p className="mb-1 text-xs text-muted">카테고리: {program.category}</p>
             )}
+            {program.stats && (
+              <p className="mb-1 text-xs text-ink">
+                신청 {program.stats.applied} · 검토 중 {program.stats.pending} · 승인 {program.stats.approved}
+                {program.capacity ? ` / 정원 ${program.capacity}` : ""} · 참석 {program.stats.attended} · 수료 {program.stats.completed}
+              </p>
+            )}
+            {(program.applyStartDate || program.applyEndDate) && (
+              <p className="mb-1 text-xs text-muted">
+                신청 기간: {program.applyStartDate ?? "지금"} ~ {program.applyEndDate ?? "운영 종료일"}
+              </p>
+            )}
+            {program.calendarEvent && <p className="mb-1 text-xs text-muted">센터 일정에 올라가 있어요</p>}
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted">
                 등록일: {new Date(program.createdAt).toLocaleDateString()}

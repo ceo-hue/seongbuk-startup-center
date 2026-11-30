@@ -7,6 +7,7 @@
 @import "./styles/hero-album.css";
 @import "./styles/hero-city.css";
 @import "./styles/geometry.css";
+@import "./styles/admin.css";
 
 @tailwind base;
 @tailwind components;

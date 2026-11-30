@@ -8,7 +8,7 @@ import { NotFoundCard } from "@/app/components/site/NotFoundCard";
 import { ShareTools } from "@/app/components/site/ShareTools";
 import { programPeriod, VISIBILITY_LABEL } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
-import { getMyApplication, getProgram, getViewer, isLegacyProgramExample, listPrograms, toId, titleFor } from "@/lib/site-data";
+import { getApplyWindow, getMyApplication, getProgram, getViewer, isLegacyProgramExample, listPrograms, toId, titleFor } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +26,20 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   if (!program) return <NotFoundCard locked={locked} backHref="/programs" backLabel="프로그램 목록으로" />;
 
   const existing = viewer ? await getMyApplication(viewer.userId, program.id) : null;
+  const applyState = await getApplyWindow(program);
   if (isLegacyProgramExample(program) && !existing) redirect("/programs");
 
   const all = await listPrograms(role);
   const others = all.filter((p) => p.id !== program.id).slice(0, 3);
   const period = programPeriod(program);
 
+  const applyPeriod =
+    program.applyStartDate || program.applyEndDate
+      ? `${program.applyStartDate ?? "지금"} ~ ${program.applyEndDate ?? "운영 종료일"}`
+      : null;
   const facts: [string, string | null][] = [
     ["기간", period],
+    ["신청 기간", applyPeriod],
     ["장소", program.location],
     ["정원", program.capacity ? `${program.capacity}명` : null],
     ["담당", program.instructor],
@@ -115,7 +121,8 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             programId={program.id}
             programTitle={program.title}
             loggedIn={Boolean(viewer)}
-            existing={existing ? { status: existing.status, reviewNote: existing.reviewNote } : null}
+            existing={existing ? { id: existing.id, status: existing.status, reviewNote: existing.reviewNote } : null}
+            applyState={applyState}
           />
           {shownFacts.length > 0 && (
             <div className="sb-panel">

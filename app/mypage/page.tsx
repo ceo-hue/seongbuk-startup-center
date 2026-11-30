@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { ProfileSection } from "./components/ProfileSection";
 import { ApplicationsList } from "./components/ApplicationsList";
 import { CalendarSection } from "./components/CalendarSection";
-import { CompanyStatus } from "./components/CompanyStatus";
 import { CompanyRequest } from "./components/CompanyRequest";
 import { MyCompany } from "./components/MyCompany";
 import { ROLE_LABELS, type UserRole } from "@/lib/permissions";
@@ -25,7 +24,7 @@ interface User {
   loginCount: number;
 }
 
-type Tab = "profile" | "myCompany" | "applications" | "company" | "calendar" | "companyStatus";
+type Tab = "profile" | "myCompany" | "applications" | "company" | "calendar";
 
 export default function MyPage() {
   const router = useRouter();
@@ -88,7 +87,6 @@ export default function MyPage() {
     { key: "applications", label: "프로그램 신청 내역", show: true },
     { key: "company", label: user.role === "RESIDENT_COMPANY" ? "졸업 신청" : "기업 회원 신청", show: user.role === "USER" || user.role === "RESIDENT_COMPANY" },
     { key: "calendar", label: "센터 일정", show: isMember },
-    { key: "companyStatus", label: "입주·졸업기업 현황", show: user.role === "ADMIN" },
   ];
 
   return (
@@ -134,15 +132,6 @@ export default function MyPage() {
                   </p>
                 </div>
                 <CalendarSection userId={user.id} userRole={user.role} />
-              </div>
-            )}
-            {activeTab === "companyStatus" && (
-              <div>
-                <div className="mb-4">
-                  <h3 className="text-lg font-bold text-ink">입주·졸업기업 현황 관리</h3>
-                  <p className="mt-2 text-sm text-muted">입주·졸업기업의 센터 일정 참여 누적 현황을 확인할 수 있어요</p>
-                </div>
-                <CompanyStatus />
               </div>
             )}
           </section>

@@ -183,6 +183,27 @@ export async function logAudit(params: {
   };
 
   auditStore.addLog(log);
+
+  // DB에 남긴다 (관리 화면 "작업 기록"). 기록 실패가 본 작업을 막지 않도록 오류는 삼킨다.
+  if (log.eventType === AuditEventType.DATA_CREATE || log.eventType === AuditEventType.DATA_UPDATE || log.eventType === AuditEventType.DATA_DELETE) {
+    try {
+      const { prisma } = await import("@/lib/prisma");
+      await prisma.auditLog.create({
+        data: {
+          eventType: log.eventType,
+          action: log.action,
+          resource: log.resource ?? null,
+          resourceId: log.resourceId !== undefined ? String(log.resourceId) : null,
+          userId: log.userId ?? null,
+          userName: log.userName ?? null,
+          details: log.details ? JSON.stringify(log.details).slice(0, 4000) : null,
+          success: log.success,
+        },
+      });
+    } catch (error) {
+      console.error("[audit] DB 기록 실패", error);
+    }
+  }
 }
 
 /**

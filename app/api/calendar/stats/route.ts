@@ -4,14 +4,14 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUserFromRequest } from "@/lib/auth";
+import { sessionUser } from "@/lib/guards";
 import { isMemberCompany, isAdmin } from "@/lib/permissions";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { logInfo, logWarning } from "@/lib/core/error/error-logger";
 
 // GET: 사용자 참여 통계 조회 (정회원 전용)
 export const GET = withErrorHandler(async (request: NextRequest) => {
-  const user = getUserFromRequest(request);
+  const user = await sessionUser(request);
 
   if (!user) {
     return NextResponse.json(
@@ -32,7 +32,8 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const year = searchParams.get("year");
   const month = searchParams.get("month");
-  const userId = searchParams.get("userId") || user.userId.toString();
+  // 다른 회원의 통계는 관리자만 볼 수 있다
+  const userId = (isAdmin(user.role as any) && searchParams.get("userId")) || user.userId.toString();
 
   // 날짜 범위 설정
   let startDate: Date;

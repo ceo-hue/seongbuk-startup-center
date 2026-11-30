@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { canAccessContent, type UserRole, type Visibility } from "@/lib/permissions";
 import { compareNoticeDates } from "@/lib/notices";
+import { SEAT_STATUSES, applyWindow, type ApplyWindowInput } from "@/lib/application-status";
 
 export interface Viewer {
   userId: number;
@@ -16,7 +17,10 @@ export async function getViewer(): Promise<Viewer | null> {
   const token = (await cookies()).get("token")?.value;
   if (!token) return null;
   const payload = verifyToken(token);
-  return payload ? { userId: payload.userId, name: payload.name, role: payload.role as UserRole } : null;
+  if (!payload) return null;
+  // 등급은 토큰이 아니라 DB의 지금 값으로 (권한을 내린 뒤 남은 토큰으로 회원 전용 내용을 보는 일을 막는다)
+  const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { name: true, role: true } });
+  return user ? { userId: payload.userId, name: user.name, role: user.role as UserRole } : null;
 }
 
 export function parseList(raw: string | null | undefined): string[] {
@@ -79,6 +83,12 @@ export async function getProgram(id: number, role: UserRole | null) {
 
 export async function getMyApplication(userId: number, programId: number) {
   return prisma.application.findFirst({ where: { userId, programId }, orderBy: { createdAt: "desc" } });
+}
+
+/** 지금 신청할 수 있는지 (신청 기간·정원) — lib/application-status.ts applyWindow */
+export async function getApplyWindow(program: { id: number } & ApplyWindowInput) {
+  const taken = await prisma.application.count({ where: { programId: program.id, status: { in: SEAT_STATUSES } } });
+  return applyWindow(program, taken);
 }
 
 // ---------- 입주·졸업기업 ----------

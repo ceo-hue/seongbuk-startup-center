@@ -89,6 +89,12 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     );
   }
 
+  // 최근 로그인 기록 (회원 관리 화면에 보임)
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { lastLoginAt: new Date(), loginCount: { increment: 1 } },
+  }).catch(() => {});
+
   // Generate JWT token
   const token = jwt.sign(
     {

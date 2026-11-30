@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUserFromRequest } from "@/lib/auth";
+import { sessionUser } from "@/lib/guards";
 import { isMemberCompany, isAdmin } from "@/lib/permissions";
 import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { logInfo, logWarning } from "@/lib/core/error/error-logger";
@@ -12,7 +12,7 @@ import { logDataCreate } from "@/lib/core/audit/audit-logger";
 
 // GET: 캘린더 일정 조회 (정회원 전용)
 export const GET = withErrorHandler(async (request: NextRequest) => {
-  const user = getUserFromRequest(request);
+  const user = await sessionUser(request);
 
   if (!user) {
     return NextResponse.json(
@@ -71,7 +71,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
 
 // POST: 새 일정 생성 (관리자 전용)
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const user = getUserFromRequest(request);
+  const user = await sessionUser(request);
 
   if (!user) {
     return NextResponse.json(

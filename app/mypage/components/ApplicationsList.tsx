@@ -2,12 +2,16 @@
 
 import { useState, useEffect } from "react";
 import {
-  APPLICATION_STATUS_LABELS,
-  APPLICATION_STATUS_COLORS,
-} from "@/lib/permissions";
+  APPLICATION_STATUS,
+  CANCELABLE_STATUSES,
+  isApplicationStatus,
+  type ApplicationStatus,
+} from "@/lib/application-status";
+import { addToTally, emptyTally } from "@/lib/tally";
 
 interface Application {
   id: number;
+  programId: number | null;
   programTitle: string;
   status: string;
   message?: string;
@@ -15,6 +19,8 @@ interface Application {
   reviewedAt?: string;
   reviewedBy?: string;
   reviewNote?: string;
+  resultAt?: string;
+  canceledAt?: string;
 }
 
 interface User {
@@ -91,6 +97,28 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
     }
   };
 
+  const cancelApplication = async (application: Application) => {
+    if (!confirm(`"${application.programTitle}" 신청을 취소할까요?
+취소한 뒤에도 신청 기간 안이면 다시 신청할 수 있어요.`)) return;
+    try {
+      const res = await fetch(`/api/applications/${application.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || "취소하지 못했어요.");
+        return;
+      }
+      fetchApplications();
+    } catch {
+      alert("취소하지 못했어요. 인터넷 연결을 확인해 주세요.");
+    }
+  };
+
+  // 내 신청 누계 (관리 화면 "현황·누계"와 같은 기준)
+  const tally = applications.reduce((t, a) => {
+    addToTally(t, a.status);
+    return t;
+  }, emptyTally());
+
   const getMyParticipation = (event: CalendarEvent) => {
     return event.participations.find((p) => p.user.id === userId);
   };
@@ -126,6 +154,22 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
           <span className="text-sm text-muted">총 {applications.length}건</span>
         </div>
 
+        {applications.length > 0 && (
+          <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["신청", tally.applied],
+              ["승인", tally.approved],
+              ["참석", tally.attended],
+              ["수료", tally.completed],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-lg bg-surface p-3 text-center">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="text-xl font-bold text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
         {applications.length === 0 ? (
           <div className="rounded-lg bg-surface p-8 text-center">
             <p className="text-muted">아직 신청 내역이 없습니다.</p>
@@ -149,12 +193,8 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
                       신청일: {new Date(application.appliedAt).toLocaleDateString("ko-KR")}
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-sm font-medium ${
-                      APPLICATION_STATUS_COLORS[application.status]
-                    }`}
-                  >
-                    {APPLICATION_STATUS_LABELS[application.status]}
+                  <span className={`sb-status ${isApplicationStatus(application.status) ? APPLICATION_STATUS[application.status].tone : ""}`}>
+                    {isApplicationStatus(application.status) ? APPLICATION_STATUS[application.status].label : application.status}
                   </span>
                 </div>
 
@@ -184,45 +224,21 @@ export function ApplicationsList({ userId }: ApplicationsListProps) {
                   </div>
                 )}
 
-                {application.status === "PENDING" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-warn">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <span>관리자 검토 중입니다</span>
-                  </div>
-                )}
-
-                {application.status === "APPROVED" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-ok">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <span>신청이 승인되었습니다</span>
-                  </div>
-                )}
-
-                {application.status === "REJECTED" && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-danger">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <span>신청이 반려되었습니다</span>
+                {isApplicationStatus(application.status) && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="text-muted">{APPLICATION_STATUS[application.status].note}</span>
+                    <span className="flex gap-2">
+                      {application.programId && (
+                        <a className="sb-btn" href={`/programs/${application.programId}`}>
+                          프로그램 보기
+                        </a>
+                      )}
+                      {CANCELABLE_STATUSES.includes(application.status as ApplicationStatus) && (
+                        <button type="button" className="sb-btn" onClick={() => cancelApplication(application)}>
+                          신청 취소
+                        </button>
+                      )}
+                    </span>
                   </div>
                 )}
               </div>

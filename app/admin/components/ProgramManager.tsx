@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { noticeDay } from "@/lib/notices";
 import {
   VISIBILITY_LABELS,
   VISIBILITY_COLORS,
@@ -29,6 +30,7 @@ export function ProgramManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState("");
   const [formData, setFormData] = useState({
     title: "",
     desc: "",
@@ -58,23 +60,33 @@ export function ProgramManager() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.desc.trim()) return;
 
+    const fields = new FormData(e.currentTarget);
+    const enteredStart = String(fields.get("startDate") ?? "");
+    const enteredEnd = String(fields.get("endDate") ?? "");
+    const datesChanged = enteredStart !== (noticeDay(formData.startDate) ?? "")
+      || enteredEnd !== (noticeDay(formData.endDate) ?? "");
+    if (datesChanged && enteredEnd && (!enteredStart || enteredEnd < enteredStart)) {
+      setSaveError("운영 시작일과 종료일을 순서에 맞게 입력해 주세요.");
+      return;
+    }
+
+    setSaveError("");
     try {
-      if (editingId) {
-        await fetch(`/api/programs/${editingId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        });
-      } else {
-        await fetch("/api/programs", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        });
+      const response = await fetch(editingId ? `/api/programs/${editingId}` : "/api/programs", {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          ...(datesChanged ? { startDate: enteredStart || null, endDate: enteredEnd || null } : {}),
+        }),
+      });
+      if (!response.ok) {
+        setSaveError("프로그램을 저장하지 못했어요.");
+        return;
       }
 
       setFormData({
@@ -94,6 +106,7 @@ export function ProgramManager() {
       fetchPrograms();
     } catch (error) {
       console.error("Failed to save", error);
+      setSaveError("프로그램을 저장하지 못했어요. 다시 시도해 주세요.");
     }
   };
 
@@ -109,6 +122,7 @@ export function ProgramManager() {
   };
 
   const startEdit = (program: Program) => {
+    setSaveError("");
     setEditingId(program.id);
     setFormData({
       title: program.title,
@@ -116,8 +130,8 @@ export function ProgramManager() {
       gradient: program.gradient,
       visibility: program.visibility as Visibility,
       category: program.category || "",
-      startDate: program.startDate || "",
-      endDate: program.endDate || "",
+      startDate: program.startDate ?? "",
+      endDate: program.endDate ?? "",
       capacity: program.capacity,
       location: program.location || "",
       instructor: program.instructor || "",
@@ -126,6 +140,7 @@ export function ProgramManager() {
   };
 
   const cancelEdit = () => {
+    setSaveError("");
     setIsAdding(false);
     setEditingId(null);
     setFormData({
@@ -159,7 +174,7 @@ export function ProgramManager() {
       </div>
 
       {isAdding && (
-        <form onSubmit={handleSubmit} className="mb-6 rounded-lg bg-ink-tint p-4">
+        <form key={editingId ?? "new"} onSubmit={handleSubmit} className="mb-6 rounded-lg bg-ink-tint p-4">
           <div className="mb-4">
             <label className="mb-2 block text-sm font-medium text-ink">
               프로그램 제목
@@ -259,6 +274,25 @@ export function ProgramManager() {
               />
             </div>
           </div>
+
+          <fieldset className="mb-4 rounded-lg border border-line p-3">
+            <legend className="px-1 text-sm font-medium text-ink">운영 일정</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm text-ink">
+                <span className="mb-2 block">운영 시작일</span>
+                <input name="startDate" type="date" defaultValue={noticeDay(formData.startDate) ?? ""}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink" />
+              </label>
+              <label className="block text-sm text-ink">
+                <span className="mb-2 block">운영 종료일</span>
+                <input name="endDate" type="date" defaultValue={noticeDay(formData.endDate) ?? ""}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink" />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-muted">시작일만 입력하면 하루 일정으로 표시돼요.</p>
+          </fieldset>
+
+          {saveError && <p role="alert" className="mb-3 text-sm text-danger">{saveError}</p>}
 
           <div className="flex gap-2">
             <button

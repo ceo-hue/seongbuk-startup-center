@@ -11,6 +11,8 @@ import { withErrorHandler } from "@/lib/core/error/error-handler";
 import { validateRequired } from "@/lib/core/security/validation";
 import { logInfo } from "@/lib/core/error/error-logger";
 import { logDataCreate } from "@/lib/core/audit/audit-logger";
+import { compareNoticeDates } from "@/lib/notices";
+import { noticeFormFields } from "@/lib/notice-form";
 
 // GET: 모든 공지사항 조회 (권한별 필터링)
 export const GET = withErrorHandler(async (request: NextRequest) => {
@@ -18,17 +20,13 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
   const user = getUserFromRequest(request);
   const userRole = user?.role as UserRole | null;
 
-  const notices = await prisma.notice.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const notices = await prisma.notice.findMany();
 
   // 사용자 권한에 따라 필터링
   const filteredNotices = notices.filter(notice => {
     const visibility = notice.visibility as Visibility;
     return canAccessContent(userRole, visibility);
-  });
+  }).sort(compareNoticeDates);
 
   // JSON 필드 파싱
   const parsedNotices = filteredNotices.map(notice => ({
@@ -72,6 +70,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
       visibility,
       images: images && images.length > 0 ? JSON.stringify(images) : null,
       files: files && files.length > 0 ? JSON.stringify(files) : null,
+      ...noticeFormFields(body),
     },
   });
 

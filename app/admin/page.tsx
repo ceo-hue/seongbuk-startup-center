@@ -15,7 +15,7 @@ type Tab = "applications" | "roles" | "notices" | "companies" | "programs" | "pa
 const TABS: { id: Tab; label: string }[] = [
   { id: "applications", label: "신청" },
   { id: "roles", label: "기업 회원 승인" },
-  { id: "notices", label: "공지사항" },
+  { id: "notices", label: "센터 소식" },
   { id: "companies", label: "입주기업" },
   { id: "programs", label: "프로그램" },
   { id: "partners", label: "협력기관" },

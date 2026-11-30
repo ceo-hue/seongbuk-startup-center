@@ -1,14 +1,14 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Art } from "@/app/components/site/Art";
 import { ApplyPanel } from "@/app/components/site/ApplyPanel";
 import { NotFoundCard } from "@/app/components/site/NotFoundCard";
 import { ShareTools } from "@/app/components/site/ShareTools";
 import { programPeriod, VISIBILITY_LABEL } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
-import { getMyApplication, getProgram, getViewer, listPrograms, toId, titleFor } from "@/lib/site-data";
+import { getMyApplication, getProgram, getViewer, isLegacyProgramExample, listPrograms, toId, titleFor } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +25,11 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   if (!program && !locked) notFound();
   if (!program) return <NotFoundCard locked={locked} backHref="/programs" backLabel="프로그램 목록으로" />;
 
-  const all = await listPrograms(role);
-  const idx = all.findIndex((p) => p.id === program.id);
-  const others = all.filter((p) => p.id !== program.id).slice(0, 3);
   const existing = viewer ? await getMyApplication(viewer.userId, program.id) : null;
+  if (isLegacyProgramExample(program) && !existing) redirect("/programs");
+
+  const all = await listPrograms(role);
+  const others = all.filter((p) => p.id !== program.id).slice(0, 3);
   const period = programPeriod(program);
 
   const facts: [string, string | null][] = [
@@ -57,7 +58,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
           <h1>{program.title}</h1>
           <p className="sb-dek">{program.desc}</p>
           <div className="sb-byline">
-            <span className="is-hot">{idx >= 0 ? `${String(idx + 1).padStart(2, "0")} 단계` : "프로그램"}</span>
+            <span className="is-hot">개별 프로그램</span>
             {shownFacts.map(([k, v]) => (
               <span key={k}>
                 {k} {v}

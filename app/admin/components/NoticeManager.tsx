@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { uploadFile } from "./upload";
+import { noticeDay, RECRUIT_CATEGORIES, seoulDay } from "@/lib/notices";
 
 interface Notice {
   id: number;
@@ -11,6 +12,12 @@ interface Notice {
   author: string;
   views: number;
   date: string;
+  sourceUrl?: string | null;
+  recruitmentStartDate?: string | null;
+  recruitmentEndDate?: string | null;
+  eventStartDate?: string | null;
+  eventEndDate?: string | null;
+  eventCompleted?: boolean;
   images?: string[];
   files?: string[];
   visibility?: string;
@@ -18,22 +25,38 @@ interface Notice {
   updatedAt: string;
 }
 
+const CATEGORIES = ["교육모집", "입주모집", "교육안내", "뉴스", "행사", "공지"];
+const INPUT_CLASS = "w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink focus:border-accent focus:outline-none";
+
+function emptyNotice() {
+  return {
+    title: "",
+    content: "",
+    category: "교육모집",
+    author: "성북구 중장년 기술창업센터",
+    date: seoulDay(),
+    sourceUrl: "",
+    recruitmentStartDate: "",
+    recruitmentEndDate: "",
+    eventStartDate: "",
+    eventEndDate: "",
+    eventCompleted: false,
+    images: [] as string[],
+    files: [] as string[],
+    visibility: "PUBLIC",
+  };
+}
+
 export function NoticeManager() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [formData, setFormData] = useState({
-    title: "",
-    content: "",
-    category: "교육모집",
-    author: "성북구 중장년 기술창업센터",
-    date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
-    images: [] as string[],
-    files: [] as string[],
-    visibility: "PUBLIC",
-  });
+  const [formData, setFormData] = useState(emptyNotice);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const isRecruit = RECRUIT_CATEGORIES.includes(formData.category);
 
   useEffect(() => {
     fetchNotices();
@@ -42,6 +65,7 @@ export function NoticeManager() {
   const fetchNotices = async () => {
     try {
       const res = await fetch("/api/notices");
+      if (!res.ok) throw new Error("소식을 불러오지 못했습니다.");
       const data = await res.json();
       setNotices(data);
     } catch (error) {
@@ -92,38 +116,40 @@ export function NoticeManager() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.content.trim()) return;
+    if (saving || uploading || !formData.title.trim() || !formData.content.trim()) return;
 
+    const fields = new FormData(e.currentTarget as HTMLFormElement);
+    setSaving(true);
+    setSaveError("");
     try {
-      if (editingId) {
-        await fetch(`/api/notices/${editingId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        });
-      } else {
-        await fetch("/api/notices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        });
+      const res = await fetch(editingId ? `/api/notices/${editingId}` : "/api/notices", {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          date: fields.get("date"),
+          recruitmentStartDate: fields.get("recruitmentStartDate"),
+          recruitmentEndDate: fields.get("recruitmentEndDate"),
+          eventStartDate: fields.get("eventStartDate"),
+          eventEndDate: fields.get("eventEndDate"),
+          eventCompleted: fields.has("eventCompleted"),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setSaveError(res.status === 409 ? "이 원문 주소로 등록된 소식이 있어요." : data?.error?.message ?? "소식을 저장하지 못했어요.");
+        return;
       }
 
-      setFormData({
-        title: "",
-        content: "",
-        category: "교육모집",
-        author: "성북구 중장년 기술창업센터",
-        date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
-        images: [],
-        files: [],
-        visibility: "PUBLIC",
-      });
+      setFormData(emptyNotice());
       setIsAdding(false);
       setEditingId(null);
       fetchNotices();
     } catch (error) {
       console.error("Failed to save", error);
+      setSaveError("소식을 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -139,13 +165,20 @@ export function NoticeManager() {
   };
 
   const startEdit = (notice: Notice) => {
+    setSaveError("");
     setEditingId(notice.id);
     setFormData({
       title: notice.title,
       content: notice.content,
       category: notice.category,
       author: notice.author,
-      date: notice.date,
+      date: noticeDay(notice.date) ?? "",
+      sourceUrl: notice.sourceUrl ?? "",
+      recruitmentStartDate: notice.recruitmentStartDate ?? "",
+      recruitmentEndDate: notice.recruitmentEndDate ?? "",
+      eventStartDate: notice.eventStartDate ?? "",
+      eventEndDate: notice.eventEndDate ?? "",
+      eventCompleted: notice.eventCompleted ?? false,
       images: notice.images || [],
       files: notice.files || [],
       visibility: notice.visibility || "PUBLIC",
@@ -156,16 +189,8 @@ export function NoticeManager() {
   const cancelEdit = () => {
     setIsAdding(false);
     setEditingId(null);
-    setFormData({
-      title: "",
-      content: "",
-      category: "교육모집",
-      author: "성북구 중장년 기술창업센터",
-      date: new Date().toISOString().split("T")[0].replace(/-/g, ".").slice(2),
-      images: [],
-      files: [],
-        visibility: "PUBLIC",
-    });
+    setSaveError("");
+    setFormData(emptyNotice());
   };
 
   if (isLoading) {
@@ -175,37 +200,39 @@ export function NoticeManager() {
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-ink">공지사항 목록</h2>
+        <h2 className="text-xl font-semibold text-ink">센터 소식 목록</h2>
         <button
           onClick={() => setIsAdding(true)}
           className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:opacity-90"
         >
-          + 공지사항 추가
+          + 소식 추가
         </button>
       </div>
 
       {isAdding && (
-        <form onSubmit={handleSubmit} className="mb-6 rounded-lg bg-ink-tint p-4">
+        <form key={editingId ?? "new"} onSubmit={handleSubmit} className="mb-6 rounded-lg bg-ink-tint p-4">
           <div className="mb-4 grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-ink">
+              <label htmlFor="notice-title" className="mb-2 block text-sm font-medium text-ink">
                 제목
               </label>
               <input
+                id="notice-title"
                 type="text"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
-                placeholder="공지사항 제목"
+                placeholder="소식 제목"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-ink">
-                카테고리
+              <label htmlFor="notice-category" className="mb-2 block text-sm font-medium text-ink">
+                소식 분류
               </label>
               <select
+                id="notice-category"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 className="w-full appearance-none rounded-lg border border-line bg-surface px-4 py-2 text-ink focus:border-accent focus:outline-none [&>option]:bg-surface [&>option]:text-ink"
@@ -217,10 +244,8 @@ export function NoticeManager() {
                   paddingRight: '2.5rem'
                 }}
               >
-                <option value="교육모집">교육모집</option>
-                <option value="입주모집">입주모집</option>
-                <option value="교육안내">교육안내</option>
-                <option value="공지">공지</option>
+                {!CATEGORIES.includes(formData.category) && <option>{formData.category}</option>}
+                {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
               </select>
             </div>
 
@@ -248,10 +273,11 @@ export function NoticeManager() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-ink">
-                작성자
+              <label htmlFor="notice-author" className="mb-2 block text-sm font-medium text-ink">
+                작성자 또는 출처
               </label>
               <input
+                id="notice-author"
                 type="text"
                 value={formData.author}
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
@@ -261,29 +287,70 @@ export function NoticeManager() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-ink">
-                날짜 (YY.MM.DD)
+              <label htmlFor="notice-date" className="mb-2 block text-sm font-medium text-ink">
+                게시일 (외부 자료는 원문 기준)
               </label>
               <input
-                type="text"
-                value={formData.date}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                id="notice-date"
+                name="date"
+                type="date"
+                defaultValue={formData.date}
                 className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
-                placeholder="25.03.10"
                 required
               />
             </div>
+
+            <div>
+              <label htmlFor="notice-source" className="mb-2 block text-sm font-medium text-ink">원문 주소</label>
+              <input id="notice-source" type="url" className={INPUT_CLASS} value={formData.sourceUrl}
+                onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })} />
+            </div>
+
+            {isRecruit && (
+              <>
+                <div>
+                  <label htmlFor="notice-start" className="mb-2 block text-sm font-medium text-ink">접수 시작일</label>
+                  <input id="notice-start" name="recruitmentStartDate" type="date" className={INPUT_CLASS}
+                    defaultValue={formData.recruitmentStartDate} />
+                </div>
+                <div>
+                  <label htmlFor="notice-end" className="mb-2 block text-sm font-medium text-ink">접수 마감일</label>
+                  <input id="notice-end" name="recruitmentEndDate" type="date" className={INPUT_CLASS}
+                    defaultValue={formData.recruitmentEndDate} />
+                </div>
+              </>
+            )}
+
+            <fieldset className="rounded-lg border border-line p-3 md:col-span-2">
+              <legend className="px-1 text-sm font-medium text-ink">행사 일정</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm text-ink">
+                  <span className="mb-2 block">행사 시작일</span>
+                  <input name="eventStartDate" type="date" className={INPUT_CLASS} defaultValue={formData.eventStartDate} />
+                </label>
+                <label className="block text-sm text-ink">
+                  <span className="mb-2 block">행사 종료일</span>
+                  <input name="eventEndDate" type="date" className={INPUT_CLASS} defaultValue={formData.eventEndDate} />
+                </label>
+              </div>
+              <p className="mt-2 text-xs text-muted">시작일만 입력하면 하루 일정으로 표시돼요.</p>
+              <label className="mt-3 flex items-center gap-2 text-sm text-ink">
+                <input name="eventCompleted" type="checkbox" defaultChecked={formData.eventCompleted} />
+                종료된 행사로 표시
+              </label>
+            </fieldset>
           </div>
 
           <div className="mb-4">
-            <label className="mb-2 block text-sm font-medium text-ink">
+            <label htmlFor="notice-content" className="mb-2 block text-sm font-medium text-ink">
               내용
             </label>
             <textarea
+              id="notice-content"
               value={formData.content}
               onChange={(e) => setFormData({ ...formData, content: e.target.value })}
               className="w-full rounded-lg border border-line bg-surface px-4 py-2 text-ink placeholder-muted focus:border-accent focus:outline-none"
-              placeholder="공지사항 내용을 입력하세요"
+              placeholder="소식 내용을 입력하세요"
               rows={10}
               required
             />
@@ -294,6 +361,9 @@ export function NoticeManager() {
             <label className="mb-2 block text-sm font-medium text-ink">
               이미지 첨부
             </label>
+            {formData.category === "뉴스" && (
+              <p className="mb-2 text-xs text-muted">원문 주소를 입력하면 사진이 상세 페이지의 ‘원문 출처’ 카드에 표시돼요.</p>
+            )}
             <div className="space-y-3">
               <div>
                 <input
@@ -418,13 +488,14 @@ export function NoticeManager() {
             </div>
           </div>
 
+          {saveError && <p role="alert" className="mb-3 text-sm text-danger">{saveError}</p>}
           <div className="flex gap-2">
             <button
               type="submit"
               className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90"
-              disabled={uploading}
+              disabled={uploading || saving}
             >
-              {editingId ? "수정" : "추가"}
+              {saving ? "저장 중…" : editingId ? "수정" : "추가"}
             </button>
             <button
               type="button"

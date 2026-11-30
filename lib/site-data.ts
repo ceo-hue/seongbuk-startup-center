@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { canAccessContent, type UserRole, type Visibility } from "@/lib/permissions";
+import { compareNoticeDates } from "@/lib/notices";
 
 export interface Viewer {
   userId: number;
@@ -31,13 +32,12 @@ export function parseList(raw: string | null | undefined): string[] {
 const visible = (role: UserRole | null, v: string) => canAccessContent(role, v as Visibility);
 
 // ---------- 공지·소식 ----------
-export const RECRUIT_CATEGORIES = ["교육모집", "입주모집"];
-
 export async function listNotices(role: UserRole | null, category?: string) {
-  const rows = await prisma.notice.findMany({ orderBy: { createdAt: "desc" } });
+  const rows = await prisma.notice.findMany();
   return rows
     .filter((n) => visible(role, n.visibility))
     .filter((n) => !category || n.category === category)
+    .sort(compareNoticeDates)
     .map((n) => ({ ...n, images: parseList(n.images), files: parseList(n.files) }));
 }
 
@@ -52,9 +52,20 @@ export async function getNotice(id: number, role: UserRole | null) {
 }
 
 // ---------- 프로그램 ----------
+const LEGACY_PROGRAM_EXAMPLES = new Map([
+  ["기초 창업 이해 과정", "linear-gradient(145deg, #7AB8FF40, #FF8DB240)"],
+  ["기술·디지털 전환 과정", "linear-gradient(145deg, #FFC77840, #8AFFC740)"],
+  ["멘토링·코칭 프로그램", "linear-gradient(145deg, #B788FF40, #78FFE340)"],
+  ["네트워크 & 밋업", "linear-gradient(145deg, #FF7A7A40, #7AE0FF40)"],
+]);
+
+export function isLegacyProgramExample(program: { title: string; gradient: string; startDate: string | null; endDate: string | null }) {
+  return !program.startDate && !program.endDate && LEGACY_PROGRAM_EXAMPLES.get(program.title) === program.gradient;
+}
+
 export async function listPrograms(role: UserRole | null) {
   const rows = await prisma.program.findMany({ orderBy: { createdAt: "asc" } });
-  return rows.filter((p) => visible(role, p.visibility)).map((p) => ({ ...p, images: parseList(p.images) }));
+  return rows.filter((p) => visible(role, p.visibility) && !isLegacyProgramExample(p)).map((p) => ({ ...p, images: parseList(p.images) }));
 }
 
 export type ProgramItem = Awaited<ReturnType<typeof listPrograms>>[number];

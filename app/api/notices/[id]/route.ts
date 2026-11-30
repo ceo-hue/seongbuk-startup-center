@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/core/communication/api-error";
 import { logDataUpdate, logDataDelete } from "@/lib/core/audit/audit-logger";
 import { getUserFromRequest } from "@/lib/auth";
 import { canAccessContent, type UserRole, type Visibility } from "@/lib/permissions";
+import { noticeFormFields } from "@/lib/notice-form";
 
 // GET: 특정 공지사항 조회 (조회수 증가)
 export const GET = withErrorHandler(async (
@@ -69,7 +70,7 @@ export const PATCH = withErrorHandler(async (
   const body = await request.json();
 
   // images, files 필드는 JSON 문자열로 변환
-  const updateData: any = { ...body };
+  const updateData = { ...body, ...noticeFormFields(body) };
   if (body.images) {
     updateData.images = Array.isArray(body.images) && body.images.length > 0
       ? JSON.stringify(body.images)

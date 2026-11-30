@@ -1,13 +1,13 @@
 // 날짜·문구 표기 도우미 (서버·클라이언트 공용)
+import { noticeDay } from "@/lib/notices";
 
 export function todayKo(d = new Date()) {
   return new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long", timeZone: "Asia/Seoul" }).format(d);
 }
 
-// 공지 date 필드("2025.03.10")가 있으면 그대로, 없으면 작성일
 export function noticeDate(n: { date: string | null; createdAt: Date }) {
-  if (n.date && n.date.trim()) return n.date.trim();
-  return dotDate(n.createdAt);
+  const day = noticeDay(n.date);
+  return day ? day.replaceAll("-", ".") : dotDate(n.createdAt);
 }
 
 export function dotDate(d: Date | string) {

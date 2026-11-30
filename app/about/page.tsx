@@ -4,10 +4,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Art } from "@/app/components/site/Art";
 import { GeometryArt } from "@/app/components/site/GeometryArt";
+import { RegionalStartupProject } from "@/app/components/site/RegionalStartupProject";
 import { StrategyCard } from "@/app/components/site/StrategyCard";
 import { yearsSince } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
 import { listPartners } from "@/lib/site-data";
+import { RESIDENCY_NOTICES_HREF } from "@/lib/support-programs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "센터소개 | 성북구 중장년 기술창업센터" };
@@ -23,9 +25,34 @@ const EFFECTS = [
   "시니어 창업 생태계 조성",
 ];
 const STRATEGIES = [
-  { title: "스타트업 창업교육", desc: "체계적인 창업 교육 프로그램", kind: "education" },
-  { title: "생성형 AI·바이브 코딩", desc: "생성형 AI와 바이브 코딩으로 아이디어를 시제품으로 구현합니다.", kind: "ai" },
-  { title: "창업네트워크 강화", desc: "멘토링 및 네트워킹 지원", kind: "network" },
+  {
+    title: "창업자 발굴·상담",
+    desc: "지역 유관기관과 함께 중장년 예비창업자를 발굴합니다. 창업 상담에서 경력과 기술을 바탕으로 아이디어를 구체화하도록 돕습니다.",
+    kind: "recruitment",
+    href: "/contact",
+    action: "창업 상담 문의",
+  },
+  {
+    title: "입주기업 모집·보육",
+    desc: "모집 공고와 심사를 거쳐 선정된 기업에 사무 공간과 회의실을 제공합니다. 입주 후에는 상담과 간담회를 통해 기업에 필요한 지원을 살핍니다.",
+    kind: "residency",
+    href: RESIDENCY_NOTICES_HREF,
+    action: "입주 모집 공고 보기",
+  },
+  {
+    title: "교육·멘토링·사업화",
+    desc: "생성형 AI로 사업계획을 구체화하고, 바이브 코딩으로 시제품을 만드는 과정을 지원합니다. 기업의 필요에 따라 전문가 멘토링과 사업화 지원을 연계합니다.",
+    kind: "ai",
+    href: "/programs",
+    action: "지원 프로그램 보기",
+  },
+  {
+    title: "졸업기업 후속 지원",
+    desc: "졸업 후에도 기업 간 교류를 지원합니다. 유관기관의 보육공간과 정부 지원사업을 안내하고, 투자자와 만날 기회를 마련합니다.",
+    kind: "network",
+    href: "/companies?type=graduated",
+    action: "졸업기업 보기",
+  },
 ] as const;
 const GOALS = ["시니어 성공창업을 위한 프로그램 구축", "창업활성화 및 일자리 창출", "시니어 창업 표준모델 수립"];
 
@@ -43,8 +70,7 @@ export default async function AboutPage() {
         <p className="sb-date">{CENTER.since}</p>
         <h1>센터소개</h1>
         <p className="sb-lede">
-          {CENTER.name}는 전문 경력을 보유하고 기술 창업을 준비 중인 중장년의 창업을 지원하기 위해 2014년 6월 1일부터 운영되고 있습니다. 단순한
-          사무공간이 아니라 교육·멘토링·네트워크·투자 연계를 통해 중장년이 다시 도전하고 성장할 수 있도록 설계된 통합 창업 지원 허브입니다.
+          {CENTER.name}는 중장년이 쌓아 온 기술과 경험을 사업으로 발전시킬 수 있도록 돕습니다. 창업 상담과 입주 공간부터 교육, 전문가 멘토링, 사업화, 기업 교류와 투자 연계까지 지원합니다.
         </p>
       </header>
 
@@ -69,7 +95,7 @@ export default async function AboutPage() {
         <div className="sb-card">
           <span className="sb-label">지원 유형</span>
           <h3>통합 지원</h3>
-          <p className="sb-muted">공간 · 교육 · 상담 · 자문</p>
+          <p className="sb-muted">입주 사무 공간 · 교육 · 상담 · 사업화</p>
           <div className="sb-art" style={{ marginTop: "auto" }}>
             <Art seed={7} kind="bars" animate />
           </div>
@@ -117,16 +143,21 @@ export default async function AboutPage() {
         <div className="sb-sechead">
           <h2 id="about-strategy">주요 추진 전략</h2>
         </div>
-        <p className="sb-sub">교육과 실습, 네트워크로 중장년 창업자의 실행을 돕습니다.</p>
-        <div className="sb-grid3 sb-strategies">
-          {STRATEGIES.map((s) => (
-            <StrategyCard key={s.kind}>
-              <GeometryArt kind={s.kind} />
-              <h3>{s.title}</h3>
-              <p className="sb-muted">{s.desc}</p>
-            </StrategyCard>
+        <p className="sb-sub">창업을 준비하는 단계부터 입주기업의 사업화와 졸업 후 성장까지, 필요한 지원을 연결합니다.</p>
+        <ol className="sb-strategies" role="list">
+          {STRATEGIES.map(({ title, desc, kind, href, action }) => (
+            <li key={kind}>
+              <StrategyCard>
+                <GeometryArt kind={kind} />
+                <div className="sb-strategy-copy">
+                  <h3>{title}</h3>
+                  <p className="sb-muted">{desc}</p>
+                  <Link href={href}>{action} <span aria-hidden="true">→</span></Link>
+                </div>
+              </StrategyCard>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       {/* 사업 목표 */}
@@ -149,6 +180,8 @@ export default async function AboutPage() {
           ))}
         </ol>
       </section>
+
+      <RegionalStartupProject />
 
       {/* 협력기관 */}
       <section className="sb-sec" id="partners" aria-labelledby="about-partners">

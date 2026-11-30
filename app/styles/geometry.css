@@ -50,16 +50,31 @@ a.sb-lead-geometry:hover {
 }
 
 /* 마우스를 올리거나 키보드로 고르면: 낮 → 불 켜짐, 밤 → 살짝 떠오름 */
-:is(a.sb-card, .sb-strategy):focus-visible .sb-scene-lit { opacity: 1; }
+:is(a.sb-card:focus-visible, .sb-strategy:focus-within) .sb-scene-lit { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
   :is(a.sb-card, .sb-strategy):hover .sb-scene-lit { opacity: 1; }
   :is(a.sb-card, .sb-strategy):hover .sb-scene-night { transform: translateY(-4px); }
 }
 
-.sb-strategy .sb-muted { font-size: .9375rem; line-height: 1.6; }
+.sb-strategies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0; list-style: none; }
+.sb-strategy.sb-card {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  height: 100%;
+  padding: 16px;
+}
+.sb-strategy .sb-geometry { height: 154px; }
+.sb-strategy-copy { display: grid; justify-items: start; gap: 8px; }
+.sb-strategy-copy h3 { font-size: 1.25rem; }
+.sb-strategy-copy .sb-muted { font-size: .9375rem; line-height: 1.6; }
+.sb-strategy-copy a { font-size: .88rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
-@media (min-width: 721px) {
-  .sb-grid3.sb-strategies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 850px) {
+  .sb-strategies { grid-template-columns: 1fr; }
+}
+@media (max-width: 470px) {
+  .sb-strategy.sb-card { grid-template-columns: 1fr; }
 }
 
 /* 카드의 도형과 표지는 제자리에서 움직인다. */

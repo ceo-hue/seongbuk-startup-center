@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { Cover } from "@/app/components/site/Art";
 import { GeometryArt } from "@/app/components/site/GeometryArt";
-import { noticeDate, todayKo, yearsSince } from "@/app/components/site/format";
+import { todayKo, yearsSince } from "@/app/components/site/format";
 import { CENTER } from "@/app/components/shell/nav-items";
 import { CountUp } from "@/app/components/fx/CountUp";
 import { HeroAlbum } from "@/app/components/site/HeroAlbum";
 import { CityMap } from "@/app/components/site/CityMap";
+import { RegionalStartupProject } from "@/app/components/site/RegionalStartupProject";
+import { activityPeriodLabel, centerActivities } from "@/lib/center-activities";
+import { SUPPORT_PROGRAMS } from "@/lib/support-programs";
 import {
-  RECRUIT_CATEGORIES,
   excerpt,
   getViewer,
   isGraduated,
@@ -32,8 +34,9 @@ export default async function HomePage() {
     listPartners(),
   ]);
 
-  const lead = notices.find((n) => RECRUIT_CATEGORIES.includes(n.category)) ?? notices[0] ?? null;
-  const recent = notices.filter((n) => n.id !== lead?.id).slice(0, 5);
+  const { current, history } = centerActivities(notices, programs);
+  const lead = current[0];
+  const recent = history.slice(0, 5);
   const graduated = companies.filter(isGraduated).length;
   const years = yearsSince("2014-06-01");
 
@@ -41,7 +44,7 @@ export default async function HomePage() {
     ["운영", years, "년째"],
     ["입주기업", companies.length - graduated, "곳"],
     ["졸업기업", graduated, "곳"],
-    ["지원 프로그램", programs.length, "개 과정"],
+    ["지원 분야", SUPPORT_PROGRAMS.length, "개"],
     ["협력기관", partners.length, "곳"],
   ];
 
@@ -76,57 +79,53 @@ export default async function HomePage() {
         </span>
       </div>
 
-      {/* 3열 보드: 모집 공지 + 최근 소식 + 센터 한눈에 */}
+      {/* 3열 보드: 현재 일정, 지난 행사, 센터 한눈에 */}
       <section className="sb-board" aria-label="오늘의 주요 소식">
         {lead ? (
-          <Link className="sb-card sb-lead sb-lead-geometry" href={`/news/${lead.id}`}>
-            <span className="sb-label" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              {RECRUIT_CATEGORIES.includes(lead.category) ? (
-                <span className="sb-pop-badge">
-                  <i aria-hidden="true" />
-                  지금 모집 중
-                </span>
-              ) : (
-                "[ 새 소식 ]"
-              )}
-              <span>{lead.category}</span>
-            </span>
-            <GeometryArt kind={lead.category === "입주모집" ? "residency" : "recruitment"} />
-            <h3>{lead.title}</h3>
-            <p>{excerpt(lead.content, 110)}</p>
-            <span className="sb-meta">
-              {lead.author} · {noticeDate(lead)}
-            </span>
-          </Link>
+          <section className="sb-card sb-lead sb-lead-geometry" aria-labelledby="home-current">
+            <span className="sb-label" id="home-current">센터 소식</span>
+            <Link className="sb-lead-item" href={lead.href}>
+              <span className="sb-meta"><span className="sb-pop-badge"><i aria-hidden="true" />{lead.status}</span> {lead.category}</span>
+              <GeometryArt kind={lead.category === "입주 모집" ? "residency" : "recruitment"} />
+              <h3>{lead.title}</h3>
+              <p>{excerpt(lead.description, 110)}</p>
+              {lead.period && <span className="sb-meta">{activityPeriodLabel(lead.period)}</span>}
+            </Link>
+            {current.length > 1 && (
+              <Link className="sb-board-more" href="/news?view=current">현재 일정 {current.length}건 보기</Link>
+            )}
+          </section>
         ) : (
-          <Link className="sb-card sb-lead sb-lead-geometry" href="/about">
-            <span className="sb-label">센터 소개</span>
+          <section className="sb-card sb-lead sb-lead-geometry" aria-labelledby="home-current">
+            <span className="sb-label">센터 소식</span>
             <GeometryArt kind="recruitment" />
-            <h3>{CENTER.tagline}</h3>
-            <p>전문 경력을 보유하고 기술 창업을 준비하는 중장년의 창업을 지원합니다.</p>
-          </Link>
+            <h3 id="home-current">열심히 프로그램을 기획 중입니다</h3>
+            <p>새 교육과 행사가 확정되면 센터 소식에 안내할게요.</p>
+          </section>
         )}
 
         <section className="sb-card is-inverse sb-rank" aria-labelledby="home-recent">
-          <span className="sb-label">소식 · 최근 5건</span>
-          <h3 id="home-recent">센터 소식</h3>
+          <span className="sb-label">{recent.length ? `최근 ${recent.length}건` : "행사 기록"}</span>
+          <h3 id="home-recent">지난 행사</h3>
           {recent.length > 0 ? (
             <ol>
-              {recent.map((n, i) => (
-                <li key={n.id}>
-                  <Link href={`/news/${n.id}`}>
+              {recent.map((event, i) => (
+                <li key={event.href}>
+                  <Link href={event.href}>
                     <span className="sb-n">{i + 1}</span>
-                    <span className="sb-nm">{n.title}</span>
-                    <span className="sb-sc">{n.category}</span>
+                    <span className="sb-nm line-clamp-2">{event.title}</span>
+                    <time className="sb-sc" dateTime={event.date} title={event.period ? "행사 종료일" : "소식 게시일"}>
+                      {event.date.replaceAll("-", ".")}
+                    </time>
                   </Link>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="sb-muted">아직 다른 소식이 없어요.</p>
+            <p>등록된 지난 행사가 없어요.</p>
           )}
-          <Link className="sb-more" href="/news">
-            소식 전체 보기
+          <Link className="sb-more" href="/news?view=history">
+            지난 행사 전체 보기
           </Link>
         </section>
 
@@ -169,29 +168,16 @@ export default async function HomePage() {
             전체 보기
           </Link>
         </div>
-        <p className="sb-sub">&ldquo;어디서부터 시작할지 모르는 상태&rdquo;에서 &ldquo;나만의 실행계획이 보이는 상태&rdquo;까지 단계별로 함께합니다.</p>
-        {programs.length > 0 ? (
-          <div className="sb-list">
-            {programs.map((p, i) => (
-              <Link key={p.id} className="sb-item" href={`/programs/${p.id}`}>
-                <Cover seed={p.id} src={p.images[0]} alt="" animate />
-                <div>
-                  <div className="sb-kind">
-                    <span className="is-hot">{String(i + 1).padStart(2, "0")} 단계</span>
-                    {p.category && <span>{p.category}</span>}
-                    {p.visibility !== "PUBLIC" && <span className="sb-lock">회원 전용</span>}
-                  </div>
-                  <h3>{p.title}</h3>
-                  <p>{p.desc}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="sb-empty">
-            <b>준비 중인 프로그램이에요</b>곧 새 과정을 안내해 드릴게요.
-          </p>
-        )}
+        <p className="sb-sub">입주 사무 공간부터 창업교육과 사업화까지, 지금 필요한 지원을 찾아보세요.</p>
+        <div className="sb-support-overview">
+          {SUPPORT_PROGRAMS.map(({ id, title, summary, art }, index) => (
+            <Link key={id} className="sb-card" href={`/programs#${id}`}>
+              {art === "residency" ? <GeometryArt kind={art} /> : <Cover seed={index} kind={art} animate />}
+              <h3>{title}</h3>
+              <p className="sb-muted">{summary}</p>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* 함께 성장한 기업 */}
@@ -250,6 +236,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <RegionalStartupProject />
     </div>
     </>
   );

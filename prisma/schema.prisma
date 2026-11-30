@@ -19,6 +19,12 @@ model Notice {
   author      String
   views       Int      @default(0)
   date        String
+  sourceUrl   String?  @unique
+  recruitmentStartDate String?
+  recruitmentEndDate   String?
+  eventStartDate String?
+  eventEndDate   String?
+  eventCompleted Boolean @default(false)
   images      String?  // JSON array of image paths
   files       String?  // JSON array of file paths
   visibility  String   @default("PUBLIC")  // PUBLIC, MEMBER_ONLY, ADMIN_ONLY

@@ -5,6 +5,7 @@ import { SiteChrome } from "@/app/components/shell/SiteChrome";
 import { SiteFooter } from "@/app/components/shell/SiteFooter";
 import { SETTINGS_BOOT_SCRIPT } from "@/app/components/shell/settings";
 import { RevealObserver } from "@/app/components/fx/RevealObserver";
+import { CENTER } from "@/app/components/shell/nav-items";
 
 // 본문·제목: Noto Sans KR (제목은 900으로 아주 굵게). 라벨: IBM Plex Mono (무료 OFL 글꼴)
 const noto = Noto_Sans_KR({
@@ -22,9 +23,20 @@ const plex = IBM_Plex_Mono({
   variable: "--font-plex",
 });
 
+const siteUrl = URL.parse(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+const publicSiteUrl = siteUrl && ["http:", "https:"].includes(siteUrl.protocol)
+  && !["localhost", "127.0.0.1", "[::1]"].includes(siteUrl.hostname);
+
 export const metadata: Metadata = {
-  title: "성북구 중장년 기술창업센터",
+  metadataBase: process.env.NODE_ENV === "production" && publicSiteUrl ? new URL(siteUrl.origin) : undefined,
+  title: CENTER.name,
   description: "다시, 도전할 수 있는 중장년 기술창업의 플랫폼",
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    siteName: CENTER.name,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

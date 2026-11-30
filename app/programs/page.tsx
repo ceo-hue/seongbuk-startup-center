@@ -2,9 +2,10 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Cover } from "@/app/components/site/Art";
+import { GeometryArt } from "@/app/components/site/GeometryArt";
 import { programPeriod, VISIBILITY_LABEL } from "@/app/components/site/format";
 import { getViewer, listPrograms } from "@/lib/site-data";
-import { RESIDENCY_NOTICES_HREF, SUPPORT_PROGRAMS } from "@/lib/support-programs";
+import { RESIDENCY_NOTICES_HREF, SUPPORT_PROGRAMS, programArt } from "@/lib/support-programs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "지원 프로그램 | 성북구 중장년 기술창업센터" };
@@ -22,28 +23,33 @@ export default async function ProgramsPage() {
         </p>
       </header>
 
-      <div className="sb-support-details">
-        {SUPPORT_PROGRAMS.map(({ id, title, summary, audience, topics }) => (
-          <section className="sb-card sb-support-detail" key={id} aria-labelledby={id}>
-            <div className="sb-support-copy">
-              <h2 id={id}>{title}</h2>
-              <p className="sb-muted">{summary}</p>
-              <dl className="sb-support-audience">
-                <dt>지원 대상</dt>
-                <dd>{audience}</dd>
-              </dl>
-              {id === "office-space" && (
-                <Link className="sb-support-link" href={RESIDENCY_NOTICES_HREF}>
-                  입주 모집 공고 보기 <span aria-hidden="true">→</span>
-                </Link>
-              )}
-            </div>
-            <ul className="sb-checks" aria-label="주요 지원 내용">
-              {topics.map((topic) => <li key={topic}>{topic}</li>)}
-            </ul>
-          </section>
+      {/* 지원 분야 — 센터소개 "주요 추진 전략"과 같은 카드: 왼쪽 3D 장면, 오른쪽 설명. 마우스를 올리면 장면에 불이 켜진다. */}
+      <ol className="sb-support-details" role="list">
+        {SUPPORT_PROGRAMS.map(({ id, title, summary, audience, topics, art }, index) => (
+          <li key={id}>
+            <section className="sb-card sb-support-detail" aria-labelledby={id}>
+              <GeometryArt kind={art} />
+              <div className="sb-support-copy">
+                <span className="sb-support-no" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <h2 id={id}>{title}</h2>
+                <p className="sb-muted">{summary}</p>
+                <ul className="sb-checks" aria-label="주요 지원 내용">
+                  {topics.map((topic) => <li key={topic}>{topic}</li>)}
+                </ul>
+                <dl className="sb-support-audience">
+                  <dt>지원 대상</dt>
+                  <dd>{audience}</dd>
+                </dl>
+                {id === "office-space" && (
+                  <Link className="sb-support-link" href={RESIDENCY_NOTICES_HREF}>
+                    입주 모집 공고 보기 <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+              </div>
+            </section>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <section className="sb-sec" aria-labelledby="program-apply">
         <div className="sb-card sb-cta">
@@ -67,8 +73,8 @@ export default async function ProgramsPage() {
             {programs.map((program) => {
               const period = programPeriod(program);
               return (
-                <Link key={program.id} className="sb-item" href={`/programs/${program.id}`}>
-                  <Cover seed={program.id} src={program.images[0]} alt="" />
+                <Link key={program.id} className="sb-item sb-program-item" href={`/programs/${program.id}`}>
+                  {program.images[0] ? <Cover seed={program.id} src={program.images[0]} alt="" /> : <GeometryArt kind={programArt(program)} />}
                   <div>
                     <div className="sb-kind">
                       {program.category && <span>{program.category}</span>}

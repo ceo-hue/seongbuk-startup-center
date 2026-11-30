@@ -5,6 +5,7 @@ import { SiteChrome } from "@/app/components/shell/SiteChrome";
 import { SiteFooter } from "@/app/components/shell/SiteFooter";
 import { SETTINGS_BOOT_SCRIPT } from "@/app/components/shell/settings";
 import { RevealObserver } from "@/app/components/fx/RevealObserver";
+import { GeometryFx } from "@/app/components/fx/GeometryFx";
 import { CENTER } from "@/app/components/shell/nav-items";
 
 // 본문·제목: Noto Sans KR (제목은 900으로 아주 굵게). 라벨: IBM Plex Mono (무료 OFL 글꼴)
@@ -73,6 +74,7 @@ export default function RootLayout({
         </div>
         <SiteFooter />
         <RevealObserver />
+        <GeometryFx />
       </body>
     </html>
   );

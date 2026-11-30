@@ -6,7 +6,7 @@ import { readFile, writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { devOnly } from "@/lib/guards";
 
-const NAME = /^(residency|recruitment|education|ai|network|city)-(day|lit|night)$/;
+const NAME = /^(residency|recruitment|education|ai|network|commercialization|mentoring|city)-(day|lit|night)$/;
 
 export async function GET() {
   const blocked = devOnly();

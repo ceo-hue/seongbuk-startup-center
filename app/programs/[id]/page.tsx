@@ -2,8 +2,9 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Art } from "@/app/components/site/Art";
 import { ApplyPanel } from "@/app/components/site/ApplyPanel";
+import { GeometryArt } from "@/app/components/site/GeometryArt";
+import { programArt } from "@/lib/support-programs";
 import { NotFoundCard } from "@/app/components/site/NotFoundCard";
 import { ShareTools } from "@/app/components/site/ShareTools";
 import { programPeriod, VISIBILITY_LABEL } from "@/app/components/site/format";
@@ -82,10 +83,8 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
               </figure>
             ))
           ) : (
-            <figure className="sb-figure">
-              <div className="sb-art" style={{ aspectRatio: "16 / 7" }}>
-                <Art seed={program.id} />
-              </div>
+            <figure className="sb-figure sb-program-figure">
+              <GeometryArt kind={programArt(program)} />
             </figure>
           )}
 

@@ -170,9 +170,9 @@ export default async function HomePage() {
         </div>
         <p className="sb-sub">입주 사무 공간부터 창업교육과 사업화까지, 지금 필요한 지원을 찾아보세요.</p>
         <div className="sb-support-overview">
-          {SUPPORT_PROGRAMS.map(({ id, title, summary, art }, index) => (
+          {SUPPORT_PROGRAMS.map(({ id, title, summary, art }) => (
             <Link key={id} className="sb-card" href={`/programs#${id}`}>
-              {art === "residency" ? <GeometryArt kind={art} /> : <Cover seed={index} kind={art} animate />}
+              <GeometryArt kind={art} />
               <h3>{title}</h3>
               <p className="sb-muted">{summary}</p>
             </Link>

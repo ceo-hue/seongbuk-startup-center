@@ -1,4 +1,8 @@
+import type { GeometryKind } from "@/app/components/site/GeometryArt";
+
 export const RESIDENCY_NOTICES_HREF = `/news?tag=${encodeURIComponent("입주 모집")}`;
+
+// 지원 분야마다 3D 장면 하나 (센터소개 "주요 추진 전략"과 같은 그림 체계, 원본: art3d/render.html)
 
 export const SUPPORT_PROGRAMS = [
   {
@@ -22,7 +26,7 @@ export const SUPPORT_PROGRAMS = [
       "창업자금과 신용보증 제도 안내",
       "투자유치 준비와 벤처기업 확인 절차",
     ],
-    art: "rings",
+    art: "education",
   },
   {
     id: "vibe-coding-and-ip",
@@ -33,7 +37,7 @@ export const SUPPORT_PROGRAMS = [
       "바이브 코딩으로 초기 제품(MVP)을 만들고 시장 반응 확인",
       "특허 등 지식재산권을 확보해 사업화에 활용하는 방법",
     ],
-    art: "bars",
+    art: "ai",
   },
   {
     id: "commercialization",
@@ -45,7 +49,7 @@ export const SUPPORT_PROGRAMS = [
       "홍보·마케팅, 시장 조사와 전시회 참가",
       "지식재산권 취득에 필요한 비용",
     ],
-    art: "steps",
+    art: "commercialization",
   },
   {
     id: "network-and-investment",
@@ -57,7 +61,7 @@ export const SUPPORT_PROGRAMS = [
       "성과공유회와 유관기관 공동 행사",
       "투자사와의 만남 및 투자유치 상담",
     ],
-    art: "dots",
+    art: "network",
   },
   {
     id: "expert-mentoring",
@@ -68,6 +72,23 @@ export const SUPPORT_PROGRAMS = [
       "분야별 전문가와 일대일 또는 그룹 멘토링",
       "사업계획, 정부 지원사업, 홍보·마케팅, 지식재산, 투자, 세무·회계 자문",
     ],
-    art: "arch",
+    art: "mentoring",
   },
-] as const;
+] as const satisfies readonly { id: string; art: GeometryKind; [key: string]: unknown }[];
+
+/**
+ * 개별 프로그램(관리자가 등록)의 그림: 분류·제목의 낱말로 지원 분야 장면을 고른다.
+ * 맞는 낱말이 없으면 창업교육 장면.
+ */
+const ART_WORDS: [GeometryKind, RegExp][] = [
+  ["mentoring", /멘토|코칭|상담|자문|컨설팅/],
+  ["network", /네트워크|네트워킹|밋업|교류|투자|IR|간담회|클럽|데모데이/i],
+  ["ai", /AI|인공지능|코딩|바이브|디지털|지식재산|특허|MVP/i],
+  ["commercialization", /사업화|시제품|판로|마케팅|전시|디자인|브랜드|홍보/],
+  ["residency", /입주|공간|사무실/],
+  ["education", /교육|강의|과정|아카데미|세미나|특강|워크숍/],
+];
+export function programArt(p: { category?: string | null; title?: string | null }): GeometryKind {
+  const text = `${p.category ?? ""} ${p.title ?? ""}`;
+  return ART_WORDS.find(([, re]) => re.test(text))?.[0] ?? "education";
+}

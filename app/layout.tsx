@@ -6,6 +6,7 @@ import { SiteFooter } from "@/app/components/shell/SiteFooter";
 import { SETTINGS_BOOT_SCRIPT } from "@/app/components/shell/settings";
 import { RevealObserver } from "@/app/components/fx/RevealObserver";
 import { GeometryFx } from "@/app/components/fx/GeometryFx";
+import { SITE_URL } from "@/lib/site-url";
 import { CENTER } from "@/app/components/shell/nav-items";
 
 // 본문·제목: Noto Sans KR (제목은 900으로 아주 굵게). 라벨: IBM Plex Mono (무료 OFL 글꼴)
@@ -24,12 +25,17 @@ const plex = IBM_Plex_Mono({
   variable: "--font-plex",
 });
 
-const siteUrl = URL.parse(process.env.NEXT_PUBLIC_SITE_URL ?? "");
-const publicSiteUrl = siteUrl && ["http:", "https:"].includes(siteUrl.protocol)
-  && !["localhost", "127.0.0.1", "[::1]"].includes(siteUrl.hostname);
+// 검색엔진 소유 확인 (구글 서치콘솔 "HTML 태그" 방식): content 값만 Vercel 환경 변수에 넣으면 <meta>가 생긴다
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+const naverVerification = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION?.trim() || undefined;
 
 export const metadata: Metadata = {
-  metadataBase: process.env.NODE_ENV === "production" && publicSiteUrl ? new URL(siteUrl.origin) : undefined,
+  // 공유 미리보기 이미지 등의 절대 주소는 대표 도메인 기준 (lib/site-url.ts)
+  metadataBase: process.env.NODE_ENV === "production" ? new URL(SITE_URL) : undefined,
+  verification: {
+    google: googleVerification,
+    other: naverVerification ? { "naver-site-verification": naverVerification } : undefined,
+  },
   title: CENTER.name,
   description: "다시, 도전할 수 있는 중장년 기술창업의 플랫폼",
   openGraph: {
